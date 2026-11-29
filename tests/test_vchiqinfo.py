@@ -41,6 +41,6 @@ def test_counters(device):
     """VCHIQInfo COUNTERS: the connection's window, session, positions and reach; no codec driver's."""
     rc, text = device.run_text("VCHIQInfo", "COUNTERS")
     assert rc == 0, f"return code {rc}:\n{text}"
-    for regex in (r"^window 0x[0-9a-f]+ \(\d+ KiB\), session \d+", r"^positions: rx \d+, tx \d+", r"^reach: 0x", r"^PASS$"):
+    for regex in (r"^window 0x[0-9A-Fa-f]+ \(\d+ KiB\), session \d+", r"^positions: rx \d+, tx \d+", r"^reach: 0x", r"^PASS$"):
         expect(text, regex, "COUNTERS")
     assert ".codec:" not in text, text
