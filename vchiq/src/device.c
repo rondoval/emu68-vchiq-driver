@@ -69,9 +69,13 @@ static ULONG expungeLib(struct VCHIQDevice *base asm("a6"))
 		return 0;
 	}
 
-	/* The ColdReboot vector may have been re-patched on top of our stub: then the code must stay resident. */
+	/* The ColdReboot vector may have been re-patched on top of our stub, or a reset be under way: then
+	 * the code must stay resident. */
 	if (!reset_guard_remove(&base->resetGuard))
 		return 0;
+	/* vchiq_link_down() waits, and Exec's Forbid() with it: an open meanwhile would get a device being
+	 * freed. Set before the first wait, so every open from here on sees it (openLib()). */
+	base->expunging = TRUE;
 	vchiq_link_down(base);
 	drv_waitq_cleanup(&base->waitq, SysBase);
 
@@ -157,6 +161,15 @@ static void openLib(struct IOVchiqReq *io asm("a1"), ULONG unitNumber asm("d0"),
 	{
 		io->iovq_Req.io_Error = IOERR_OPENFAIL;
 		io->iovq_Req.io_Device = NULL; /* a CloseDevice() after the failed open must not reach closeLib */
+		io->iovq_Req.io_Unit = NULL;
+		return;
+	}
+
+	if (base->expunging)
+	{
+		/* the device is going: expungeLib() waits in vchiq_link_down() */
+		io->iovq_Req.io_Error = IOERR_OPENFAIL;
+		io->iovq_Req.io_Device = NULL;
 		io->iovq_Req.io_Unit = NULL;
 		return;
 	}

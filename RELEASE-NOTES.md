@@ -1,128 +1,24 @@
-# Release notes - emu68-vchiq-driver 0.7
+# Release notes - emu68-vchiq-driver 0.8
 
-- **The video libraries moved to Kinora.** `videocodec.library`,
-  `videocore.codec`, `vcjpeg.datatype`, `VCGrab` and the video check `VCInfo`
-  now have a repository of their own
-  ([videocodec-library](https://github.com/rondoval/videocodec-library)) and
-  ship with [Kinora](https://github.com/rondoval/kinora). This component keeps
-  `vchiq.device`, the link to the VideoCore they need, and `videocore.audio`.
-  Nothing installed before is removed.
-- **`VCHIQInfo` checks the link.** It is the old `VCInfo` without its video
-  half: Emu68, the memory shared with the VideoCore, `vchiq.device`, the
-  firmware, the Pi's temperature, power and clocks, and `gpu_mem`; `GCMD`,
-  `COUNTERS` and `DUMP` as before. `VCInfo` is now Kinora's check of the video
-  side. `COMPONENTS` is gone.
-- `videocore.audio` works as in 0.6, and so does `vchiq.device`, except that
-  **Ctrl-Amiga-Amiga no longer waits** for it to close the link to the
-  VideoCore, which took up to 1.6 s: the whole Pi restarts anyway.
-- **For developers:** the test rig is `VCHIQTest`, with the device and sound
-  commands only; the video tests went with the libraries.
-- **The repository is `emu68-vchiq-driver` now** (it was `emu68-vchiq-library`):
-  it holds no library any more. The versions below shipped under the old name.
+Changes since 0.4.
 
-# Release notes - emu68-vchiq-library 0.6
-
-- **An image call that gives up no longer stops the VideoCore.** A picture
-  decode, conversion or JPEG encode that ran past its `VCA_Timeout` closed its
-  work in the middle of the picture, and the VideoCore then answered nothing
-  more, video and sound included, until Ctrl-Amiga-Amiga. The call now lets the
-  picture end first (up to five seconds more) and then returns its timeout.
-  Programs that leave the timeout at its default of five seconds were not
-  likely to meet this.
-
-- **Video shows its true colours.** Decoded video was converted to the
-  screen's colours as if every stream were full-range BT.601, which almost
-  none is: black came out dark grey, white light grey, and the colours of HD
-  video slightly off. Each stream is now converted by what it says it holds
-  (BT.709 or BT.601, limited or full range), and one that says nothing by the
-  usual rule: BT.709 from 720 rows up, BT.601 below. Players need no change.
-
-- **For programmers: colour spaces.** `VCStreamInfo.ColorSpace` is now a
-  `VCCS_*` value for every decoder (it was the firmware's own number on the
-  VideoCore's), and `VCCS_BT709_Full` is new. `VCA_ColorSpace` on a decoder
-  session overrules what the stream says; on a converter session it says what
-  the YUV input holds, which without it is read as full-range BT.601, as
-  before. `VC_ConvertImage()` is unchanged.
-- **For programmers: `VCA_DestRect` puts the picture where it says.** The
-  rectangle's size was honoured, its position was not: the picture always
-  stood at the frame's top left. It now stands where the rectangle says, so a
-  player can centre a picture in a screen's bitmap or in a frame of the
-  library's own and keep what it drew beside it. This needs a packed pixel
-  format; `VCA_KeepAspect` in an I420 frame keeps the shape and puts the
-  picture at the top left, as before. `libraries/videocodec.h` has the
-  details.
-- **For programmers: back to the library's own frames.** A decoder or
-  converter session whose output frames were imported (a screen's bitmap)
-  can go back to frames of the library's own: give `VCA_OutputCount` with the
-  `VC_SetAttrsTags()` that changes the output geometry. Without it the session
-  waits for new imports, as before. A player uses this to move its picture
-  from a full screen back into a window.
-- **For programmers: no constant bit rate.** `VCA_RateControl` with `VCRC_CBR`
-  is refused when the encoder session opens, with `VCERR_UNSUPPORTED`. The
-  VideoCore's encoder never took it: such a session failed at its first
-  picture. `VCRC_VBR` and the default work as before.
-- **For developers: the test suite runs on the stack's common harness.** The
-  suite in `tests/` builds on emu68-common's `emu68test` (emu68-common 2.4), and
-  is started with `tests/run.sh`. What is VideoCore's own is the Python package
-  `vchiqtest`, which the build installs to `share/vchiq-testing/` so that a
-  codec driver's suite can use it without this repository's sources.
-- **For developers: the rigs' output.** `VCTest` and `VPUPlay` print through
-  emu68-common's grammar library: each run now also names its `command`, and
-  ends with `checks` and `checks_failed` before the verdict.
-- **For developers: code gates and traceability.** `tests/run.sh host` checks,
-  without an Amiga, that every function has its kernel-doc comment and stays
-  within the complexity limit, and writes `tests/TRACEABILITY.md`: every
-  library function, device command, tag and VCGrab settings key with the
-  tests that cover it: every one of the 74 has a test. For the ten that had
-  none, `VCTest` gained `DEVICE` (the device's own commands) and `PROBE` (a
-  codec backend's refusals, called directly), and options for the encoder's
-  profile, level, rate control and colour space, an image call's timeout, the
-  part of a picture a conversion reads, and imported packets and frames.
-- **The suite keeps the machine's own files.** Before it first replaces a file
-  on the Amiga, it copies the machine's own to `tests/.machine/` on the host.
-
-# Release notes - emu68-vchiq-library 0.5
-
-- **More pixel formats through the VideoCore converter.** Besides I420, the RGB
-  formats, NV12 and YUYV, it now reads and writes NV21, planar 4:2:2 (I422), the
-  packed 4:2:2 orders UYVY, YVYU and VYUY, and 32-bit RGB without alpha (RGBX32,
-  BGRX32), and writes YV12: a camera's or a program's own pictures convert
-  without a copy through the 68k. Each was checked against ffmpeg's conversion.
-- **For programmers: more format numbers.** `libraries/videocodec.h` also names
-  ARGB32, ABGR32, the big-endian and 15-bit RGB formats of Picasso96, CLUT8 and
-  the 10-bit column format, for codec drivers to come; the VideoCore refuses them.
-- **For programmers: codecs by FourCC.** `VC_CodecOfTag()` tells which codec a
-  container's FourCC names (`XVID`, `hvc1`, `DIV3`, ...), so a player needs no
-  table of its own, and `VCA_CodecTag` passes it with a session, so that a
-  codec driver serving only some forms of a codec is chosen only for those.
-  `VCInfo CODECS` shows such a row's FourCC.
-- **For programmers: more codec numbers.** `libraries/videocodec.h` names
-  MPEG-1, MPEG-2, MPEG-4 Part 2, MS-MPEG4, H.263, VP8, VP9, AV1, VC-1,
-  Theora, Cinepak, Microsoft Video 1 and QuickTime Animation, each with how
-  its packets are cut and what its extradata holds, for codec drivers to come;
-  none decodes them yet.
-- **H.265 video shows on screen.** A decoder whose own pictures a program
-  cannot draw, the H.265 backend's column pictures, gets the VideoCore
-  converter placed behind it by `videocodec.library`: the program opens one
-  session, asks for the RGB format and size it wants, and gets them, as it
-  does for H.264. `VCTest DECODE` takes `.h265` files and the `H265` encoding
-  name, and the example player `VCPlay` plays `.h265` and `.hevc` files.
-- **For programmers: what a decoder can be asked for.** `VC_QueryCodec()`
-  lists, in a decoder row's new `ChainOutputFormats`, the formats its
-  sessions write through that converter, so a program can choose its screen
-  format before it opens a session. `VCInfo CODECS` shows them as "chained".
-- **For programmers:** backend ABI 1.1 adds `VCB_OutputFrame()`, a session's
-  own output frames by index; the frontend imports them into the converter it
-  chains. Output frames can be imported into a chained session once
-  `VCEV_StreamInfo` came. The column format `VCF_NV12_COL128` is settled.
-- **A picture on screen survives a size change.** When an H.265 stream
-  changes its picture size, the picture a player still shows stays valid
-  until the player gives it back: the converter of the old size stays open
-  for it, and closes then.
-- **For programmers: a session can change hands.** `VC_SetAttrsTags()` with
-  `VCA_SigTask` or `VCA_SigMask` makes the VideoCore signal another task or
-  signal from then on, as the H.265 backend already did; a player can hand a
-  session to another task.
+- **The video libraries moved to Kinora.** `videocodec.library`, `videocore.codec`,
+  `vcjpeg.datatype`, `VCGrab` and `VCInfo` have a repository of their own
+  ([videocodec-library](https://github.com/rondoval/videocodec-library)), whose notes list
+  their changes since 0.4, and ship with [Kinora](https://github.com/rondoval/kinora). This
+  component keeps `vchiq.device`, the link to the VideoCore, and `videocore.audio`. Nothing
+  installed before is removed.
+- **`VCHIQInfo` checks the link:** Emu68, the memory shared with the VideoCore,
+  `vchiq.device`, the firmware, the Pi's temperature, power and clocks, and `gpu_mem`. It is
+  the old `VCInfo` without its video half, which is now Kinora's.
+- **Ctrl-Amiga-Amiga no longer waits** up to 1.6 s for the link to close: the whole Pi
+  restarts anyway.
+- **Removing `vchiq.device` from memory no longer crashes** when a program opens it or the
+  Amiga reboots at the same moment.
+- **For developers:** the test suite runs on emu68-common's `emu68test` harness
+  (`tests/run.sh`), and the rig is `VCHIQTest`, with the device and sound commands. The
+  repository is `emu68-vchiq-driver` now (it was `emu68-vchiq-library`); the versions below
+  shipped under the old name.
 
 ---
 
