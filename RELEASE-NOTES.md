@@ -1,3 +1,11 @@
+# Release notes - emu68-vchiq-driver 0.8
+
+- **Removing `vchiq.device` from memory is safe when a program opens it or the
+  Amiga reboots at the same moment.** An open during the removal got a device
+  that was being freed, and a removal during `C:Reboot` freed the driver while
+  the reboot was still using it; both crashed. Such an open now fails, and
+  such a removal waits for the next boot.
+
 # Release notes - emu68-vchiq-driver 0.7
 
 - **The video libraries moved to Kinora.** `videocodec.library`,

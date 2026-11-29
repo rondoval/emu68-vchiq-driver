@@ -89,6 +89,7 @@ struct VCHIQDevice
 	struct vchiq_ctx ctx;
 	BOOL up;     /* connection, task and interrupt server are in place */
 	u32 bringup; /* how the connection came up: VQBU_* (NSCMD_VQ_GETINFO) */
+	BOOL expunging; /* expungeLib() is taking the device down, across waits: opens fail */
 
 	/* the lock, and what only it guards */
 	struct SignalSemaphore lock; /* every touch of the ring, of the service table and of the units */
