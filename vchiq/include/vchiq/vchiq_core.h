@@ -18,7 +18,7 @@
  *   + VCHIQ_FRAG_MEM_SIZE      page lists, one slot per (service, direction, bulk)
  *
  * Using it:
- *   1. vchiq_get_platform(), the data range from /soc dma-ranges,
+ *   1. A struct vchiq_platform for the SoC, the data range from /soc dma-ranges,
  *      vchiq_attach(); optionally ctx->uncached_* and ctx->timer.
  *   2. vchiq_connect(): fresh init, resume or repair, then CONNECT.
  *   3. vchiq_queue_service_open(), poll until the service leaves OPENING;
@@ -147,7 +147,7 @@ enum vchiq_reason
 
 /* ---- the platform ------------------------------------------------------- */
 
-/* What differs between the SoCs: from the vchiq node's compatible (vchiq_get_platform()) and dma-ranges. */
+/* What differs between the SoCs: the caller fills it from the vchiq node's compatible and dma-ranges. */
 struct vchiq_platform
 {
 	u8 addr36;          /* BCM2711: page lists hold 36-bit physical page ids; else 32-bit bus addresses */
@@ -155,14 +155,6 @@ struct vchiq_platform
 	u32 data_cpu_start; /* 32-bit page lists: the CPU range the VPU reaches, [start, end), through the */
 	u32 data_cpu_end;   /* window's dma-ranges record (a bus address is the CPU one + window_bus - window) */
 };
-
-/*
- * The SoC part of @platform for a vchiq compatible ("brcm,bcm2711-vchiq",
- * "brcm,bcm2836-vchiq"), the data range cleared for the caller to fill from
- * /soc dma-ranges (only 32-bit page lists use it).  FALSE if not supported,
- * @platform untouched.
- */
-BOOL vchiq_get_platform(const char *compatible, struct vchiq_platform *platform);
 
 /* ---- the context -------------------------------------------------------- */
 

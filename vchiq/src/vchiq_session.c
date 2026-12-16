@@ -14,36 +14,6 @@
 
 /* ---- the platform and the window ----------------------------------------- */
 
-/**
- * vchiq_get_platform() - What differs between the SoCs the core runs on, for one of them.
- * @compatible: the SoC's vchiq compatible string
- * @platform:   filled in when the SoC is known
- *
- * Return: FALSE if the core does not run on that SoC.
- */
-BOOL vchiq_get_platform(const char *compatible, struct vchiq_platform *platform)
-{
-	static const struct
-	{
-		const char *compatible;
-		u8 addr36;
-		u8 doorbell_gic;
-	} socs[] = {
-	    {"brcm,bcm2711-vchiq", 1, 1}, /* Pi 4, CM4: Cortex-A72 */
-	    {"brcm,bcm2836-vchiq", 0, 0}, /* Pi 2 (v1.2), Pi 3, CM3, Zero 2 W: Cortex-A53 */
-	};
-
-	for (u32 i = 0; i < sizeof(socs) / sizeof(socs[0]); i++)
-	{
-		if (strcmp(socs[i].compatible, compatible) == 0)
-		{
-			*platform = (struct vchiq_platform){.addr36 = socs[i].addr36, .doorbell_gic = socs[i].doorbell_gic};
-			return TRUE;
-		}
-	}
-	return FALSE;
-}
-
 /* The perf slots' names, as enum vchiq_perf_slot orders them */
 static const char *const perf_names[VQP_SLOT_COUNT] = {"rx_bulk", "rx_prep", "rx_inval", "tx_clean"};
 
@@ -55,7 +25,7 @@ static const char *const perf_names[VQP_SLOT_COUNT] = {"rx_bulk", "rx_prep", "rx
  * @window_size: its size in bytes, at least VCHIQ_WINDOW_MIN_SIZE
  * @window_bus:  its VPU bus address, page aligned
  * @bell:        the doorbell block
- * @platform:    what the SoC needs (vchiq_get_platform()), copied
+ * @platform:    what the SoC needs (from the device tree), copied
  *
  * Return: 0, or IOERR_BADADDRESS for a NULL pointer, an unaligned @window_bus or a window too small.
  */
