@@ -92,15 +92,17 @@ static ULONG expungeLib(struct VCHIQDevice *base asm("a6"))
  * vchiq_reset_keyboard() - The reset guard's keyboard path: Ctrl-Amiga-Amiga.
  * @user: the struct VCHIQDevice
  *
- * Interrupt context.  Ctrl-Amiga-Amiga restarts the whole Pi, the VPU with it, so
- * there is no connection to leave in order for a next session: report done at once
- * instead of spending up to 1.65 s closing a link that is about to vanish.  The
- * ColdReboot path restarts the 68k alone and still quiesces (vchiq_link_reset()).
+ * Interrupt context.  Ctrl-Amiga-Amiga on the Amiga's keyboard restarts the whole Pi,
+ * the VPU with it, so there is no connection to leave in order for a next session:
+ * report done at once instead of spending up to 1.65 s closing a link that is about
+ * to vanish.  On a USB keyboard the class runs this handler and then calls
+ * ColdReboot(), which restarts the 68k alone, so the link is not marked closed:
+ * the ColdReboot path still closes it (vchiq_link_reset()).
  */
 static void vchiq_reset_keyboard(APTR user)
 {
 	struct VCHIQDevice *base = user;
-	reset_guard_done(&base->resetGuard);
+	reset_guard_ack(&base->resetGuard);
 }
 
 /**

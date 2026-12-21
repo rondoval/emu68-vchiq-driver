@@ -24,6 +24,37 @@
 #include <errors.h>
 
 /**
+ * get_platform() - What differs between the SoCs the core runs on, for the one a node belongs to.
+ * @DeviceTreeBase: devicetree.resource
+ * @node: the doorbell block's node
+ * @platform: gets the SoC part; the data range is cleared for the caller to fill from /soc dma-ranges
+ *
+ * Return: FALSE, @platform untouched, if the node is compatible with no SoC the core runs on.
+ */
+static BOOL get_platform(APTR DeviceTreeBase, APTR node, struct vchiq_platform *platform)
+{
+	static const struct
+	{
+		const char *compatible;
+		u8 addr36;
+		u8 doorbell_gic;
+	} socs[] = {
+	    {"brcm,bcm2711-vchiq", 1, 1}, /* Pi 4, CM4: Cortex-A72 */
+	    {"brcm,bcm2836-vchiq", 0, 0}, /* Pi 2 (v1.2), Pi 3, CM3, Zero 2 W: Cortex-A53 */
+	};
+
+	for (u32 i = 0; i < sizeof(socs) / sizeof(socs[0]); i++)
+	{
+		if (DT_IsCompatible(DeviceTreeBase, node, (CONST_STRPTR)socs[i].compatible))
+		{
+			*platform = (struct vchiq_platform){.addr36 = socs[i].addr36, .doorbell_gic = socs[i].doorbell_gic};
+			return TRUE;
+		}
+	}
+	return FALSE;
+}
+
+/**
  * find_vchiq_node() - Find the doorbell block's node.
  * @DeviceTreeBase: devicetree.resource
  * @platform: filled with the SoC's description
@@ -35,12 +66,13 @@
 static APTR find_vchiq_node(APTR DeviceTreeBase, struct vchiq_platform *platform)
 {
 	APTR node = DT_OpenSymbol(DeviceTreeBase, (CONST_STRPTR) "vchiq");
-	CONST_STRPTR compatible = DT_GetPropValue(DT_FindProperty(node, (CONST_STRPTR) "compatible"));
-	if (compatible != NULL && vchiq_get_platform((const char *)compatible, platform))
+	if (get_platform(DeviceTreeBase, node, platform))
 		return node;
 
 	if (node != NULL)
 	{
+		CONST_STRPTR compatible __attribute__((unused)) =
+		    DT_GetPropValue(DT_FindProperty(node, (CONST_STRPTR) "compatible"));
 		Kprintf("[vchiq] %s: %s is %s, not a supported SoC\n", __func__, DT_GetKeyName(node),
 		        compatible != NULL ? (const char *)compatible : "unnamed");
 		DT_CloseKey(node);
