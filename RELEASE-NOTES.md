@@ -1,3 +1,14 @@
+# Release notes - emu68-vchiq-driver 0.9
+
+Changes since 0.8.
+
+- **Ready for Ctrl-Amiga-Amiga on a USB keyboard**, with a keyboard class that runs every
+  reset handler (Neptune 6.6). That reset restarts only the 68k, as C:Reboot does, and
+  `vchiq.device` now closes the link to the VideoCore before it, so the next boot resumes
+  the link instead of repairing one left mid-flight. Needs emu68-common 2.10.
+
+---
+
 # Release notes - emu68-vchiq-driver 0.8
 
 Changes since 0.4.

@@ -30,7 +30,8 @@
  * @user: the struct VCHIQDevice
  *
  * The ColdReboot path (C:Reboot), which restarts the 68k alone while the VPU runs on: Ctrl-Amiga-Amiga
- * restarts the whole Pi and reports done at once (vchiq_reset_keyboard()).  Interrupt-safe, bounded,
+ * on the Amiga's keyboard restarts the whole Pi and reports done at once (vchiq_reset_keyboard()); on
+ * a USB keyboard the class calls ColdReboot() after it, and this runs then.  Interrupt-safe, bounded,
  * no Wait(): ColdReboot() may come from anywhere.  Takes the ring over from the task and the clients,
  * closes every open service with the polled core and quiesces, so the next boot resumes. If someone is
  * inside a critical section and does not leave within 50 ms (a caller in an interrupt or Disable()
