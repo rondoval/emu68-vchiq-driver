@@ -147,7 +147,7 @@ static inline void wait_step(const struct vchiq_ctx *ctx)
 	if (ctx->timer != NULL)
 		drv_timer_sleep_ms(ctx->timer, POLL_STEP_MS);
 	else
-		delay_us(POLL_STEP_US);
+		delay_us(ctx->clock, POLL_STEP_US);
 }
 
 /**

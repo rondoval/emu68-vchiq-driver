@@ -77,6 +77,7 @@ struct VCHIQDevice
 
 	/* hardware, at the first open: the window from cma.resource (vchiq_link.c), the rest from the device tree (devtree_parse.c) */
 	volatile u8 *bell;
+	struct system_timer *clock; /* timing.h */
 	s32 irq; /* the doorbell's GIC SPI; -1: none, the task polls */
 	u32 window_base; /* the block of cma.resource's zone (VCHIQ_WINDOW_SIZE, page aligned); 0: none yet */
 	u32 window_size;

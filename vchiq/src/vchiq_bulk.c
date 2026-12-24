@@ -133,7 +133,7 @@ static void finish_receive(struct vchiq_ctx *ctx, struct vchiq_bulk *bulk, s32 a
 
 	if (inner_end > inner_start && needs_cache_ops(ctx, start, bulk->size))
 	{
-		PERF_T0(t0);
+		PERF_T0(&ctx->perf, t0);
 		cache_post_dma((APTR)inner_start, inner_end - inner_start, DMA_WriteToRAM);
 		PERF_ADD(&ctx->perf, VQP_RX_INVAL, t0);
 	}
@@ -356,7 +356,7 @@ s32 vchiq_queue_bulk(struct vchiq_ctx *ctx, struct vchiq_service *svc, u32 dir, 
 	if (needs_cache_ops(ctx, (u32)data, size))
 	{
 		struct ExecBase *SysBase = ctx->SysBase;
-		PERF_T0(t0);
+		PERF_T0(&ctx->perf, t0);
 		cache_pre_dma(data, size, dir == VCHIQ_BULK_TX ? DMA_ReadFromRAM : 0u);
 		PERF_ADD(&ctx->perf, dir == VCHIQ_BULK_TX ? VQP_TX_CLEAN : VQP_RX_PREP, t0);
 	}
@@ -379,7 +379,7 @@ s32 vchiq_queue_bulk(struct vchiq_ctx *ctx, struct vchiq_service *svc, u32 dir, 
 	svc->bulks[dir][index] =
 	    (struct vchiq_bulk){.data = data, .size = size, .userdata = userdata, .fragment = (u8)(frag + 1)}; /* 0: none */
 #ifdef PROFILE
-	svc->bulks[dir][index].queued_at = get_time();
+	svc->bulks[dir][index].queued_at = get_time(ctx->clock);
 #endif
 	svc->bulk_tail[dir]++;
 	return 0;

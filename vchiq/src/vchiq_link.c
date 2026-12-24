@@ -50,7 +50,7 @@ void vchiq_link_reset(APTR user)
 	emu68_barrier(); /* raised before the count is read: see vchiq_ring_enter() */
 	/* Those already inside get 50 ms to leave; from an interrupt or Disable() no task runs, so they may never. */
 	for (u32 i = 0; i < 50 && base->ring_busy != 0; i++)
-		delay_us(1000);
+		delay_us(ctx->clock, 1000);
 	if (base->ring_busy != 0)
 	{
 		/* someone is mid-update: the ring cannot be trusted, the next session repairs it */
@@ -175,7 +175,7 @@ s32 vchiq_link_up(struct VCHIQDevice *base)
 	base->halted = 0;
 	base->ring_busy = 0;
 	s32 rc = vchiq_attach(ctx, SysBase, (volatile void *)base->window_base, base->window_size, base->window_bus, base->bell,
-	                      &base->platform);
+	                      base->clock, &base->platform);
 	if (rc != 0)
 	{
 		Kprintf("[vchiq] window at %08lx (%ld KiB) unusable: %ld\n", base->window_base, base->window_size / 1024u, rc);

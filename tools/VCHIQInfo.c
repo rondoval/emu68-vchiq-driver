@@ -53,6 +53,7 @@ APTR DeviceTreeBase;
 static const char verstag[] __attribute__((used)) = VERSTAG;
 
 static struct drv_timer timer;
+static struct system_timer *clock; /* what do_gcmd() times the answers with */
 static struct vq_service svc; /* big: the message buffers */
 
 /* ---- the shared window ------------------------------------------------------- */
@@ -213,7 +214,7 @@ static void trim_end(char *text)
  */
 static BOOL gcmd_ask(const char *cmd, LONG *status, char *text, ULONG room, u32 *took, ULONG *bytes)
 {
-	u32 t0 = get_time();
+	u32 t0 = took != NULL ? get_time(clock) : 0;
 	LONG q = vq_do(&svc, CMD_WRITE, cmd, (u32)strlen(cmd) + 1u, NULL);
 	if (q != 0)
 	{
@@ -225,7 +226,7 @@ static BOOL gcmd_ask(const char *cmd, LONG *status, char *text, ULONG room, u32 
 	if (!vq_next(&svc, &data, &len, VQ_REPLY_TIMEOUT_MS))
 		return FALSE;
 	if (took != NULL)
-		*took = get_time() - t0;
+		*took = get_time(clock) - t0;
 	if (bytes != NULL)
 		*bytes = len;
 	*status = len >= 4 ? (LONG)VCHIQ_LE32(*(ULONG *)data) : -1;
@@ -249,6 +250,13 @@ static BOOL gcmd_ask(const char *cmd, LONG *status, char *text, ULONG room, u32 
  */
 static int do_gcmd(const char *const *cmds, ULONG ncmds)
 {
+	DeviceTreeBase = OpenResource((CONST_STRPTR) "devicetree.resource");
+	clock = DeviceTreeBase != NULL ? DT_GetSystemTimer(DeviceTreeBase) : NULL;
+	if (clock == NULL)
+	{
+		Printf((CONST_STRPTR) "no system timer in the device tree\n");
+		return RETURN_FAIL;
+	}
 	if (!vq_open(&svc, &timer, GCMD_FOURCC, 1, 1, "GCMD"))
 		return RETURN_FAIL;
 

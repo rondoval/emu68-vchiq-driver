@@ -29,6 +29,7 @@ struct tool
 {
 	struct waiter waiter;
 	struct vq_service svc;
+	struct system_timer *clock; /* what the timed facts are measured with (timing.h) */
 };
 
 typedef int (*command_fn)(struct tool *t, LONG *args);

@@ -18,6 +18,8 @@
 #include <exec/memory.h>
 
 #include <args.h>
+#include <bcm_gpio.h>
+#include <devtree.h>
 #include <emu68test/kv.h>
 #include <timing.h>
 #include <auds_proto.h>
@@ -42,7 +44,7 @@ enum
 };
 
 #define AUDIO_STOP_QUIET_MS 300    /* after STOP, COMPLETEs are counted until this long passes without one */
-#define AUDIO_GPFSEL4 0xf2200010UL /* GPIO 40-49's functions, where Emu68 maps the BCM2711's; the jack's PWM is 40 and 41 at ALT0 */
+#define AUDIO_JACK_GPFSEL 4        /* the register with GPIO 40-49's functions; the jack's PWM is 40 and 41 at ALT0 */
 #define AUDIO_WALK_BEEP_MS 200     /* WALK: one beep, and the quiet after it */
 #define AUDIO_WALK_GAP_MS 1000     /* WALK: between two channels */
 #define AUDIO_WALK_LEAD_MS 2000    /* WALK: silence first, while the display or receiver takes up the new format */
@@ -94,11 +96,19 @@ static LONG audio_send(struct tool *t, struct audio_run *a, const struct auds_ms
 /**
  * audio_pins() - The jack pins' functions: GPFSEL4, little-endian.
  *
- * Return: the register.
+ * Return: the register; 0 when the device tree has no GPIO controller.
  */
 static ULONG audio_pins(void)
 {
-	return VCHIQ_LE32(*(volatile ULONG *)AUDIO_GPFSEL4);
+	APTR DeviceTreeBase = OpenResource((CONST_STRPTR) "devicetree.resource");
+	CONST_STRPTR path = DeviceTreeBase != NULL ? DT_GetAlias(DeviceTreeBase, (CONST_STRPTR) "gpio") : NULL;
+	if (path == NULL)
+		return 0;
+
+	APTR node = DT_OpenKey(path);
+	const volatile tGpioRegs *gpio = DT_GetBaseAddressVirtual(DeviceTreeBase, node, 0);
+	DT_CloseKey(node);
+	return gpio != NULL ? VCHIQ_LE32(gpio->GPFSEL[AUDIO_JACK_GPFSEL]) : 0;
 }
 
 /**
@@ -123,7 +133,7 @@ static LONG audio_take(struct tool *t, struct audio_run *a, ULONG timeout_ms, LO
 	LONG type = (LONG)VCHIQ_LE32(m->type);
 	if (type == AUDS_MSG_COMPLETE)
 	{
-		u32 now = get_time();
+		u32 now = get_time(t->clock);
 		ULONG count = VCHIQ_LE32(m->u.complete.count);
 		if (a->completes++ == 0)
 		{
@@ -259,9 +269,9 @@ static BOOL audio_chunk(struct tool *t, struct audio_run *a, UBYTE *buf)
 	if (audio_send(t, a, &m, "WRITE") != 0)
 		return FALSE;
 	ULONG actual = 0;
-	u32 t0 = get_time();
+	u32 t0 = get_time(t->clock);
 	LONG q = vq_do(&t->svc, NSCMD_VQ_BULKWRITE, buf, a->chunk_bytes, &actual);
-	u32 us = get_time() - t0;
+	u32 us = get_time(t->clock) - t0;
 	if (us > a->bulk_max)
 		a->bulk_max = us;
 	if (q != 0 || actual != a->chunk_bytes)
@@ -296,7 +306,7 @@ static BOOL audio_play(struct tool *t, struct audio_run *a, UBYTE *buf, ULONG ch
 	m.type = VCHIQ_LE32(AUDS_MSG_START);
 	if (audio_send(t, a, &m, "START") != 0)
 		return FALSE;
-	a->t_start = a->t_first = a->t_prev = get_time();
+	a->t_start = a->t_first = a->t_prev = get_time(t->clock);
 	a->first_bytes = 0;
 	a->pins_playing = audio_pins();
 
@@ -316,7 +326,7 @@ static BOOL audio_play(struct tool *t, struct audio_run *a, UBYTE *buf, ULONG ch
 			return FALSE;
 		}
 	}
-	u32 us = get_time() - a->t_start;
+	u32 us = get_time(t->clock) - a->t_start;
 	kv_unum(kv_at("run", run, "chunks"), n);
 	kv_unum(kv_at("run", run, "chunk_bytes"), a->chunk_bytes);
 	kv_unum(kv_at("run", run, "completed"), a->completed);

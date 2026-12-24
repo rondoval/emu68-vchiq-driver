@@ -87,7 +87,7 @@ static volatile struct vchiq_header *reserve_space(struct vchiq_ctx *ctx, u32 st
 			/* all our slots are with the VPU: publish the padding, so it can finish one and recycle it */
 			publish_tx(ctx, tx_pos);
 
-			u32 deadline = get_time() + timeout_us;
+			u32 deadline = get_time(ctx->clock) + timeout_us;
 			while (qidx >= host->slot_queue_available)
 			{
 				if (poll)
@@ -96,7 +96,7 @@ static volatile struct vchiq_header *reserve_space(struct vchiq_ctx *ctx, u32 st
 					vq_process_free_queue(ctx);
 				if (qidx < host->slot_queue_available)
 					break;
-				if (timeout_us == 0 || time_deadline_passed(get_time(), deadline))
+				if (timeout_us == 0 || time_deadline_passed(get_time(ctx->clock), deadline))
 					return NULL;
 				wait_step(ctx);
 			}

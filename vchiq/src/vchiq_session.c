@@ -25,16 +25,18 @@ static const char *const perf_names[VQP_SLOT_COUNT] = {"rx_bulk", "rx_prep", "rx
  * @window_size: its size in bytes, at least VCHIQ_WINDOW_MIN_SIZE
  * @window_bus:  its VPU bus address, page aligned
  * @bell:        the doorbell block
+ * @clock:       the system timer (timing.h)
  * @platform:    what the SoC needs (from the device tree), copied
  *
  * Return: 0, or IOERR_BADADDRESS for a NULL pointer, an unaligned @window_bus or a window too small.
  */
 s32 vchiq_attach(struct vchiq_ctx *ctx, struct ExecBase *SysBase, volatile void *window, u32 window_size,
-                 u32 window_bus, volatile void *bell, const struct vchiq_platform *platform)
+                 u32 window_bus, volatile void *bell, struct system_timer *clock,
+                 const struct vchiq_platform *platform)
 {
 	memset(ctx, 0, sizeof(*ctx));
-	ctx->perf = (struct perf){"vchiq", perf_names, ctx->perf_slots, VQP_SLOT_COUNT};
-	if (window == NULL || bell == NULL || platform == NULL || (window_bus & PAGE_MASK) != 0 ||
+	ctx->perf = (struct perf){clock, "vchiq", perf_names, ctx->perf_slots, VQP_SLOT_COUNT};
+	if (window == NULL || bell == NULL || clock == NULL || platform == NULL || (window_bus & PAGE_MASK) != 0 ||
 	    window_size < VCHIQ_WINDOW_MIN_SIZE)
 		return IOERR_BADADDRESS;
 
@@ -44,6 +46,7 @@ s32 vchiq_attach(struct vchiq_ctx *ctx, struct ExecBase *SysBase, volatile void 
 	ctx->window_size = window_size;
 	ctx->window_bus = window_bus;
 	ctx->bell = (volatile u8 *)bell;
+	ctx->clock = clock;
 
 	/* the window's fixed layout: the host state, then slot zero and the data slots, the fragment pool, the page lists */
 	volatile u8 *area = ctx->window + VCHIQ_SLOT_ZERO_OFFSET;
@@ -182,10 +185,10 @@ static s32 send_init_tag(struct vchiq_ctx *ctx, APTR MailboxBase, u32 bus)
  */
 static s32 wait_vpu_half(struct vchiq_ctx *ctx, u32 timeout_us)
 {
-	u32 deadline = get_time() + timeout_us;
+	u32 deadline = get_time(ctx->clock) + timeout_us;
 	while (!le32(ctx->shared_vpu->initialised))
 	{
-		if (time_deadline_passed(get_time(), deadline))
+		if (time_deadline_passed(get_time(ctx->clock), deadline))
 			return VQERR_TIMEOUT;
 		wait_step(ctx);
 	}

@@ -234,10 +234,10 @@ static void UnitTask(struct VCHIQDevice *base, struct Task *parent)
 			drv_wake_up_all(&base->waitq, SysBase); /* every waiting client re-checks its condition */
 		}
 #ifdef PROFILE
-		if (get_time() - base->perf_reported_at >= PERF_REPORT_US)
+		if (get_time(ctx->clock) - base->perf_reported_at >= PERF_REPORT_US)
 		{
 			perf_report(&ctx->perf);
-			base->perf_reported_at = get_time();
+			base->perf_reported_at = get_time(ctx->clock);
 		}
 #endif
 		ReleaseSemaphore(&base->lock);

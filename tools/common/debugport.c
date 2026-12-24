@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: BSD-3-Clause */
 /*
- * debugport.c - lines to Emu68's debug log: every byte written to the
- * PiStorm debug address comes out on the serial log.
+ * debugport.c - lines to Emu68's debug log: every byte written to its
+ * debug port comes out on the serial log.
  */
 #ifdef __INTELLISENSE__
 #include <clib/exec_protos.h>
@@ -11,19 +11,28 @@
 
 #include <exec/types.h>
 
+#include <devtree.h>
+
 #include "debugport.h"
 
-#define DEBUG_PORT 0xdeadbeefUL
+/**
+ * debug_port() - Find Emu68's debug port in the device tree.
+ *
+ * Return: the address that takes the bytes.
+ */
+static volatile UBYTE *debug_port(void)
+{
+	return DT_GetDebugPort(OpenResource((CONST_STRPTR) "devicetree.resource"));
+}
 
 /**
  * putch() - RawDoFmt()'s character sink: one byte to the debug port.
  * @c:    the character
- * @data: unused
+ * @port: the debug port
  */
-static void putch(char c asm("d0"), APTR data asm("a3"))
+static void putch(char c asm("d0"), APTR port asm("a3"))
 {
-	(void)data;
-	*(volatile UBYTE *)DEBUG_PORT = (UBYTE)c;
+	*(volatile UBYTE *)port = (UBYTE)c;
 }
 
 /**
@@ -32,8 +41,9 @@ static void putch(char c asm("d0"), APTR data asm("a3"))
  */
 void debugport_puts(const char *s)
 {
+	volatile UBYTE *port = debug_port();
 	while (*s != 0)
-		*(volatile UBYTE *)DEBUG_PORT = (UBYTE)*s++;
+		*port = (UBYTE)*s++;
 }
 
 /**
@@ -43,7 +53,7 @@ void debugport_puts(const char *s)
  */
 void debugport_vprintf(const char *fmt, va_list ap)
 {
-	RawDoFmt((CONST_STRPTR)fmt, (APTR)ap, (void (*)())putch, NULL);
+	RawDoFmt((CONST_STRPTR)fmt, (APTR)ap, (void (*)())putch, (APTR)debug_port());
 }
 
 /**

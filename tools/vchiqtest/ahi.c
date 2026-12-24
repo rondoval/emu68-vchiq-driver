@@ -266,15 +266,15 @@ int do_ahitone(struct tool *t, LONG *args)
 		kv_str("fail", "AHIC_Play failed");
 	else
 	{
-		u32 t0 = get_time();
+		u32 t0 = get_time(t->clock);
 		AHI_Play(m.ctrl, AHIP_BeginChannel, 0, AHIP_Freq, rate, AHIP_Vol, 0x10000, AHIP_Pan, 0x8000, AHIP_Sound, 0, AHIP_LoopSound, 0,
 		         AHIP_EndChannel, (ULONG)NULL, TAG_DONE);
 		ULONG seen = waiter_wait(&t->waiter, 0, ms);
-		u32 t1 = get_time();
+		u32 t1 = get_time(t->clock);
 		(void)AHI_ControlAudio(m.ctrl, AHIC_Play, FALSE, TAG_DONE);
 		AHI_FreeAudio(m.ctrl);
 		m.ctrl = NULL;
-		u32 t2 = get_time();
+		u32 t2 = get_time(t->clock);
 		kv_unum("ahi.us", t1 - t0);
 		kv_unum("ahi.stop_us", t2 - t1);
 		kv_bool("ahi.stopped", (seen & SIGBREAKF_CTRL_C) != 0);
