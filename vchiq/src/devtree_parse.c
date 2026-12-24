@@ -6,7 +6,7 @@
  *                              interrupts (a GIC SPI on the BCM2711 only)
  *   /soc dma-ranges            the window's address on the VPU's side; on the
  *                              BCM2836/7 also the bulk buffers' (32-bit page lists)
- *   the system timer            what the waits and the timings read (timing.h)
+ *   the clock                   what the waits and the timings read (timing.h)
  *   (the window itself is a block of cma.resource, taken in vchiq_link.c:
  *    here it only gets its address on the VPU's side)
  *   /emu68/vc4-mem             the RTG card's VRAM (optional): mapped
@@ -85,7 +85,7 @@ static APTR find_vchiq_node(APTR DeviceTreeBase, struct vchiq_platform *platform
  * DevTreeParse() - Fill the hardware fields of @base.
  * @base: the device base; the window, taken already, gets its VPU address
  *
- * Sets the system timer, the doorbell address, interrupt (-1: the device polls), the window's bus address, the reach of
+ * Sets the clock, the doorbell address, interrupt (-1: the device polls), the window's bus address, the reach of
  * the VPU and the optional VRAM range.
  *
  * Return: 0, or ENODEV with the reason logged.
@@ -100,10 +100,9 @@ u32 DevTreeParse(struct VCHIQDevice *base)
 		return ENODEV;
 	}
 
-	base->clock = DT_GetSystemTimer(DeviceTreeBase);
-	if (base->clock == NULL)
+	if (!DT_GetClock(DeviceTreeBase, &base->clock))
 	{
-		Kprintf("[vchiq] %s: no system timer\n", __func__);
+		Kprintf("[vchiq] %s: no clock in the device tree\n", __func__);
 		return ENODEV;
 	}
 

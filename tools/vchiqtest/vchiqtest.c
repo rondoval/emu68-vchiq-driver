@@ -201,10 +201,9 @@ int main(void)
 	memset(&t, 0, sizeof(t));
 	t.waiter.sig = -1;
 	APTR DeviceTreeBase = OpenResource((CONST_STRPTR) "devicetree.resource");
-	t.clock = DeviceTreeBase != NULL ? DT_GetSystemTimer(DeviceTreeBase) : NULL;
-	if (t.clock == NULL)
+	if (DeviceTreeBase == NULL || !DT_GetClock(DeviceTreeBase, &t.clock))
 	{
-		kv_str("fail", "no system timer in the device tree");
+		kv_str("fail", "no clock in the device tree");
 		goto out_run;
 	}
 	if (!waiter_open(&t.waiter))

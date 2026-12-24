@@ -65,6 +65,7 @@
 #include <exec/errors.h>
 #include <types.h>
 #include <perf.h>
+#include <timing.h>
 
 #include <devices/vchiq.h>
 #include <vchiq/vchiq_protocol.h>
@@ -267,7 +268,7 @@ struct vchiq_ctx
 	u32 window_size;
 	u32 window_bus; /* the window as the VPU addresses it (slot zero, page lists) */
 	volatile u8 *bell;
-	struct system_timer *clock; /* what the timeouts are measured with, and a spinning wait */
+	struct clock clock; /* what the timeouts are measured with, and a spinning wait */
 
 	volatile struct vchiq_host_state *host;          /* private: only we read it (in the window to outlive a reset) */
 	volatile struct vchiq_slot_zero *slot_zero;      /* shared with the VPU, little-endian */
@@ -301,13 +302,13 @@ struct vchiq_ctx
  * @window_bus: the window's VPU bus address, page aligned (the vchiq node's
  *     dma-ranges translation of @window).
  * @bell: the doorbell block (the vchiq node's reg); VCHIQ_BELL2 rings the VPU.
- * @clock: the system timer, which the polled waits and the timings read (DT_GetSystemTimer()).
+ * @clock: the clock, which the polled waits and the timings read (DT_GetClock()), copied.
  * @platform: copied.
  * 0, or IOERR_BADADDRESS for a NULL pointer, an unaligned @window_bus or a
  * window too small.
  */
 s32 vchiq_attach(struct vchiq_ctx *ctx, struct ExecBase *SysBase, volatile void *window, u32 window_size,
-                 u32 window_bus, volatile void *bell, struct system_timer *clock,
+                 u32 window_bus, volatile void *bell, const struct clock *clock,
                  const struct vchiq_platform *platform);
 
 /*

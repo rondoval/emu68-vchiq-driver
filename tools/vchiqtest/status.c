@@ -55,7 +55,7 @@ int do_status(struct tool *t, LONG *args)
 	kv_unum("vchiq.session", info.vi_Sessions);
 	kv_unum("vchiq.version", info.vi_VersionCommon);
 	kv_hex("vchiq.flags", info.vi_Flags);
-	kv_unum("timer.now", get_time(t->clock));
+	kv_unum("timer.now", get_time(&t->clock));
 	kv_unum("vchiq.services", info.vi_Services);
 	kv_unum("vchiq.rx_pos", info.vi_RxPos);
 	kv_unum("vchiq.tx_pos", info.vi_TxPos);

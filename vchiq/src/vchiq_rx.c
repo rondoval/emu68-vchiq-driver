@@ -538,7 +538,7 @@ BOOL vchiq_has_unwalked(const struct vchiq_ctx *ctx)
 s32 vq_poll_until(struct vchiq_ctx *ctx, BOOL (*done)(const struct vchiq_ctx *, const void *), const void *arg,
                   u32 timeout_us)
 {
-	u32 deadline = get_time(ctx->clock) + timeout_us;
+	u32 deadline = get_time(&ctx->clock) + timeout_us;
 	for (;;)
 	{
 		vchiq_poll(ctx);
@@ -546,7 +546,7 @@ s32 vq_poll_until(struct vchiq_ctx *ctx, BOOL (*done)(const struct vchiq_ctx *, 
 			return 0;
 		if (ctx->host->flags & VCHIQ_HS_DIRTY)
 			return VQERR_NOCONNECTION;
-		if (time_deadline_passed(get_time(ctx->clock), deadline))
+		if (time_deadline_passed(get_time(&ctx->clock), deadline))
 			return VQERR_TIMEOUT;
 		wait_step(ctx);
 	}

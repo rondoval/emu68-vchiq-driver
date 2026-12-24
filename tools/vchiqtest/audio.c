@@ -133,7 +133,7 @@ static LONG audio_take(struct tool *t, struct audio_run *a, ULONG timeout_ms, LO
 	LONG type = (LONG)VCHIQ_LE32(m->type);
 	if (type == AUDS_MSG_COMPLETE)
 	{
-		u32 now = get_time(t->clock);
+		u32 now = get_time(&t->clock);
 		ULONG count = VCHIQ_LE32(m->u.complete.count);
 		if (a->completes++ == 0)
 		{
@@ -269,9 +269,9 @@ static BOOL audio_chunk(struct tool *t, struct audio_run *a, UBYTE *buf)
 	if (audio_send(t, a, &m, "WRITE") != 0)
 		return FALSE;
 	ULONG actual = 0;
-	u32 t0 = get_time(t->clock);
+	u32 t0 = get_time(&t->clock);
 	LONG q = vq_do(&t->svc, NSCMD_VQ_BULKWRITE, buf, a->chunk_bytes, &actual);
-	u32 us = get_time(t->clock) - t0;
+	u32 us = get_time(&t->clock) - t0;
 	if (us > a->bulk_max)
 		a->bulk_max = us;
 	if (q != 0 || actual != a->chunk_bytes)
@@ -306,7 +306,7 @@ static BOOL audio_play(struct tool *t, struct audio_run *a, UBYTE *buf, ULONG ch
 	m.type = VCHIQ_LE32(AUDS_MSG_START);
 	if (audio_send(t, a, &m, "START") != 0)
 		return FALSE;
-	a->t_start = a->t_first = a->t_prev = get_time(t->clock);
+	a->t_start = a->t_first = a->t_prev = get_time(&t->clock);
 	a->first_bytes = 0;
 	a->pins_playing = audio_pins();
 
@@ -326,7 +326,7 @@ static BOOL audio_play(struct tool *t, struct audio_run *a, UBYTE *buf, ULONG ch
 			return FALSE;
 		}
 	}
-	u32 us = get_time(t->clock) - a->t_start;
+	u32 us = get_time(&t->clock) - a->t_start;
 	kv_unum(kv_at("run", run, "chunks"), n);
 	kv_unum(kv_at("run", run, "chunk_bytes"), a->chunk_bytes);
 	kv_unum(kv_at("run", run, "completed"), a->completed);

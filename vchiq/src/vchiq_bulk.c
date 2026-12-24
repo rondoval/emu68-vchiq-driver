@@ -379,7 +379,7 @@ s32 vchiq_queue_bulk(struct vchiq_ctx *ctx, struct vchiq_service *svc, u32 dir, 
 	svc->bulks[dir][index] =
 	    (struct vchiq_bulk){.data = data, .size = size, .userdata = userdata, .fragment = (u8)(frag + 1)}; /* 0: none */
 #ifdef PROFILE
-	svc->bulks[dir][index].queued_at = get_time(ctx->clock);
+	svc->bulks[dir][index].queued_at = get_time(&ctx->clock);
 #endif
 	svc->bulk_tail[dir]++;
 	return 0;
