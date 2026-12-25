@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * moved.dts - no board: the CM4 with other DMA addresses: the VPU sees the RAM
+ * 0x80000000 higher, the DMA engine 0x4_00000000 higher.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	soc {   /* #address-cells = <1>, #size-cells = <1>; the root has <2> and <1> */
+		dma-ranges = <0x81000000  0x0 0x01000000  0x3f000000>;
+	};
+
+	scb {   /* #address-cells = <2>, #size-cells = <2> */
+		dma-ranges = <0x4 0x01000000  0x0 0x01000000  0x0 0x78800000>;
+	};
+};

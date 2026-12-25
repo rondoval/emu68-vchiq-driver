@@ -9,7 +9,7 @@ import trace_items as items
 
 pytestmark = pytest.mark.gates
 
-FOLDERS = ("vchiq", "ahi", "shared", "tools")
+FOLDERS = ("vchiq", "ahi", "shared", "tools", "tests/logic")
 INHERITED = "0.6:"                 # the reason of a ceiling the 0.6 code set
 COMPLEXITY_LIMIT = 15              # without an entry in complexity-allow.txt (the harness says 10)
 COMPLEXITY_ALLOWED = 20            # the highest ceiling an entry gives, inherited ones aside (the harness says 15)

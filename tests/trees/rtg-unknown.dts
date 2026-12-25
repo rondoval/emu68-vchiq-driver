@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * rtg-unknown.dts - no board: the CM4 with RTG memory of which the tree does not say how it is
+ * mapped.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	reserved-memory {
+		rtg@32000000 {
+			/delete-property/ emu68,cache;
+		};
+	};
+};

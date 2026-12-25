@@ -3,7 +3,8 @@
 # The vchiq library's test suite (README.md).
 #
 #   run.sh [pytest options]             the hardware suite, e.g. run.sh -m smoke --server amiga-pi4
-#   run.sh host [pytest options]        the code gates and traceability; no Amiga
+#   run.sh host [pytest options]        the logic tier (the device's sources under vamos), the code
+#                                       gates and traceability; no Amiga. Needs dtc.
 #
 # Give an option that names a directory as --build-dir=PATH, with the equals sign: pytest takes a
 # separate existing path for a place to collect from, and then finds neither conftest.py nor pytest.ini.
@@ -28,9 +29,9 @@ cd "$here"
 case "${1:-}" in
     host)
         shift
-        exec "$venv/bin/python" -m pytest gates "$@"
+        exec "$venv/bin/python" -m pytest logic gates "$@"
         ;;
     *)
-        exec "$venv/bin/python" -m pytest --ignore=gates "$@"
+        exec "$venv/bin/python" -m pytest --ignore=gates --ignore=logic "$@"
         ;;
 esac

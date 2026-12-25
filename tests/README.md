@@ -32,7 +32,7 @@ goes to `RAM:hw`. Before a file is first replaced, the machine's own goes to
     tests/run.sh -m smoke            # one of every binary and path
     tests/run.sh                     # everything automatic
     tests/run.sh --collect-only -q
-    tests/run.sh host                # no Amiga: the code gates, traceability
+    tests/run.sh host                # no Amiga: the logic tier, the code gates, traceability
 
 Options: `--server`, `--install-dir`, `--build-dir`, `--run-dir`,
 `--no-install`, `--no-reboot`, `--listen`, `--hands`, `--serial DEV|none`,
@@ -45,7 +45,19 @@ Markers: `smoke`, `reboot` (run last; `--no-reboot` drops them), `hooks`
 
 ## The host tier
 
-`tests/run.sh host` needs no Amiga and runs in seconds: the gates (`gates/`):
+`tests/run.sh host` needs no Amiga and runs in seconds. It needs the stack
+built, vamos and `dtc`, and fails without them; `--build-dir=PATH` and
+`--install-dir=PATH` name a build elsewhere (and `$EMU68_TESTING` its harness).
+
+The logic tier (`logic/`) runs the device's own sources under vamos.
+`LogicTree` serves a device tree to `devtree_parse.c`, then puts buffers through
+the checks and the page lists of `vchiq_bulk.c`. The trees are the CM4's, a Pi
+3's and the PI5's, which emu68-common's harness brings, in today's form and in
+that of the device tree contract
+(`emu68-driver-stack/docs/devicetree-contract-proposal.md`), and made-up ones in
+`trees/`, each the CM4's with one thing changed. A test states the contract.
+
+The gates (`gates/`):
 
 - **Kernel-doc:** every function of the component's C has its comment, with
   each parameter and the return value.
@@ -88,5 +100,7 @@ two spaces, and `PASS` or `FAIL` last. The keys are in the rig's sources
       plugin.py          the options, the tiers, the fixtures (device, operator, driver_log)
       tools.py           what the tests share: STATUS, the services open
     test_*.py          the tests, one module per area
+    logic/             the logic tier: LogicTree and its tests
+    trees/             the made-up device trees
     gates/             the code gates and the traceability items
     complexity-allow.txt, TRACEABILITY.md (written by the host tier)

@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * dma-reserved.dts - no board: the CM4 with a DMA controller that Emu68 keeps for itself.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	scb {
+		dma@7e007b00 {
+			status = "reserved";
+		};
+	};
+};
