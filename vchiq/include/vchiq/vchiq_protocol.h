@@ -45,7 +45,7 @@
 #define VCHIQ_SLOT_MEM_SIZE (VCHIQ_TOTAL_SLOTS * VCHIQ_SLOT_SIZE)        /* 260 KiB */
 #define VCHIQ_FRAG_MEM_SIZE (VCHIQ_MAX_FRAGMENTS * VCHIQ_FRAGMENT_SIZE)  /* 8 KiB */
 
-/* Mailbox property tag that hands the slot area (VPU bus address, from /soc dma-ranges) to the firmware. */
+/* Mailbox property tag that hands the slot area (VPU bus address, from the vchiq node's DMA window) to the firmware. */
 #define VCHIQ_FIRMWARE_TAG_INIT 0x00048010u /* value in: slot zero's bus address; out: 0 on success */
 
 /*
@@ -178,7 +178,7 @@ struct vchiq_openack_payload
  * Bulk transfers: the host describes the buffer with a page list in VC-reachable
  * memory and sends its bus address; the VPU's DMA engine moves the bytes.  Each
  * addrs[] entry is a run of contiguous 4 KiB pages:
- *   BCM2711: a 36-bit physical page address, bits 8..31 = address bits 12..35,
+ *   BCM2711: a 36-bit page address as the DMA engine sees it, bits 8..31 = address bits 12..35,
  *            bits 0..7 = page count - 1 (up to 256 pages);
  *   BCM2836/7: a 32-bit bus address (through the 0xC0000000 alias), bits
  *            12..31 = the page, bits 0..11 = page count - 1 (up to 4096 pages).

@@ -43,6 +43,8 @@ enum
 	ARG_RESTART
 };
 
+#define GPIO_COMPATIBLE_BCM2711 "brcm,bcm2711-gpio" /* the GPIO controller of a Pi 4 and CM4 */
+#define GPIO_COMPATIBLE_BCM2835 "brcm,bcm2835-gpio" /* and of the Pis before */
 #define AUDIO_STOP_QUIET_MS 300    /* after STOP, COMPLETEs are counted until this long passes without one */
 #define AUDIO_JACK_GPFSEL 4        /* the register with GPIO 40-49's functions; the jack's PWM is 40 and 41 at ALT0 */
 #define AUDIO_WALK_BEEP_MS 200     /* WALK: one beep, and the quiet after it */
@@ -96,18 +98,20 @@ static LONG audio_send(struct tool *t, struct audio_run *a, const struct auds_ms
 /**
  * audio_pins() - The jack pins' functions: GPFSEL4, little-endian.
  *
- * Return: the register; 0 when the device tree has no GPIO controller.
+ * The controllers of a Pi 4 and of a Pi 3 have this register in the same place.
+ *
+ * Return: the register; 0 when the device tree has no such GPIO controller, or none that a driver may use.
  */
 static ULONG audio_pins(void)
 {
 	APTR DeviceTreeBase = OpenResource((CONST_STRPTR) "devicetree.resource");
-	CONST_STRPTR path = DeviceTreeBase != NULL ? DT_GetAlias(DeviceTreeBase, (CONST_STRPTR) "gpio") : NULL;
-	if (path == NULL)
+	if (DeviceTreeBase == NULL)
 		return 0;
 
-	APTR node = DT_OpenKey(path);
+	APTR node = DT_FindCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)GPIO_COMPATIBLE_BCM2711, DT_STATUS_OKAY);
+	if (node == NULL)
+		node = DT_FindCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)GPIO_COMPATIBLE_BCM2835, DT_STATUS_OKAY);
 	const volatile tGpioRegs *gpio = DT_GetBaseAddressVirtual(DeviceTreeBase, node, 0);
-	DT_CloseKey(node);
 	return gpio != NULL ? VCHIQ_LE32(gpio->GPFSEL[AUDIO_JACK_GPFSEL]) : 0;
 }
 

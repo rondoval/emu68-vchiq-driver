@@ -212,14 +212,14 @@ static BOOL has_bulk_room(const struct vchiq_service *svc, u32 dir)
  * @start: buffer address
  * @size: buffer size in bytes
  *
- * 36-bit page lists reach all RAM; 32-bit ones name bus addresses, so only where dma-ranges maps the
- * VPU.
+ * Chip RAM and other memory that is not the Pi's lies outside the data window: at such an address the VPU
+ * would find some other memory.
  *
  * Return: TRUE if reachable.
  */
 static BOOL is_reachable(const struct vchiq_platform *pf, u32 start, u32 size)
 {
-	return pf->addr36 || (start >= pf->data_cpu_start && start < pf->data_cpu_end && size <= pf->data_cpu_end - start);
+	return start >= pf->data.start && start < pf->data.end && size <= pf->data.end - start;
 }
 
 /**
@@ -309,9 +309,10 @@ static void write_pagelist(const struct vchiq_ctx *ctx, volatile struct vchiq_pa
 	pl->offset = le16((u16)(start & PAGE_MASK));
 
 	u32 max_pages = pages_per_entry(pf);
-	u32 entry_page = pf->addr36 ? (start & ~PAGE_MASK) >> 4                   /* bits 8..31 = address bits 12..35 */
-	                            : (start + bus_offset(ctx)) & ~PAGE_MASK;     /* the bus address, bits 12..31 */
-	u32 one_page = pf->addr36 ? 1u << 8 : PAGE_SIZE;                          /* one page in the encoding */
+	bus_addr_t first_page = (start & ~PAGE_MASK) + pf->data.offset;
+	u32 entry_page = pf->addr36 ? (u32)(first_page >> 4) /* bits 8..31 = address bits 12..35 */
+	                            : (u32)first_page;       /* bits 12..31 = the same of the address */
+	u32 one_page = pf->addr36 ? 1u << 8 : PAGE_SIZE;     /* one page in the encoding */
 	for (u32 entry = 0, pages_left = page_count(start, size); pages_left != 0; entry++)
 	{
 		u32 entry_pages = pages_left > max_pages ? max_pages : pages_left;

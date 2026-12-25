@@ -5,7 +5,16 @@ Changes since 0.8.
 - **Ready for Ctrl-Amiga-Amiga on a USB keyboard**, with a keyboard class that runs every
   reset handler (Neptune 6.6). That reset restarts only the 68k, as C:Reboot does, and
   `vchiq.device` now closes the link to the VideoCore before it, so the next boot resumes
-  the link instead of repairing one left mid-flight. Needs emu68-common 2.10.
+  the link instead of repairing one left mid-flight.
+- **Ready for the next Emu68's device tree.** `vchiq.device` and `VCHIQInfo` find the
+  VideoCore's link, the memory it reaches and the RTG card's memory in the form that a
+  later Emu68 will use, and in today's. Nothing changes on the Emu68 you have.
+- **For developers: a bulk buffer outside the Pi's RAM is refused** with
+  `IOERR_BADADDRESS`, Chip RAM for one. On a Pi 4 and CM4 the VideoCore used to read or
+  write some other memory instead.
+- **For developers:** `vi_ReachStart` is where the RAM starts now, no longer 0, and
+  `vi_ReachBus` goes with it; the sum that gives a bus address is the same. Needs
+  emu68-common 3.0.
 
 ---
 

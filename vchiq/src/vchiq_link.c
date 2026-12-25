@@ -182,7 +182,7 @@ s32 vchiq_link_up(struct VCHIQDevice *base)
 		return VQERR_NOCONNECTION;
 	}
 
-	/* the RTG card's VRAM (an ISP writing a screen's bitmap): mapped write-through, so never cached */
+	/* the RTG card's VRAM (an ISP writing a screen's bitmap), if it is mapped so that nothing there is cached */
 	ctx->uncached_start = base->vram_start;
 	ctx->uncached_end = base->vram_end;
 

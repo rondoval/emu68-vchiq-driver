@@ -346,6 +346,27 @@ static void print_throttle(ULONG value)
 }
 
 /**
+ * find_vchiq_node() - Find the VCHIQ node, as vchiq.device does.
+ * @compatible: gets what it is compatible with
+ *
+ * Return: the node, or NULL if there is none that a driver may take.
+ */
+static APTR find_vchiq_node(const char **compatible)
+{
+	static const char *const names[] = {VCHIQ_COMPATIBLE_BCM2711, VCHIQ_COMPATIBLE_BCM2836};
+	for (ULONG i = 0; i < ARRAY_SIZE(names); i++)
+	{
+		APTR node = DT_FindCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)names[i], DT_STATUS_OKAY);
+		if (node != NULL)
+		{
+			*compatible = names[i];
+			return node;
+		}
+	}
+	return NULL;
+}
+
+/**
  * summary_emu68() - The parts Emu68 provides, read without vchiq.device: the resources and the VCHIQ node.
  * @sum: the summary
  *
@@ -364,18 +385,16 @@ static BOOL summary_emu68(struct summary *sum)
 	}
 	Printf((CONST_STRPTR) "  Emu68:          device tree and mailbox present\n");
 
-	APTR node = DT_OpenSymbol(DeviceTreeBase, (CONST_STRPTR) "vchiq"); /* no alias names it */
+	const char *compatible;
+	APTR node = find_vchiq_node(&compatible);
 	if (node == NULL)
 	{
-		Printf((CONST_STRPTR) "  VCHIQ node:     none (no \"vchiq\" label in the Pi's device tree)\n");
+		Printf((CONST_STRPTR) "  VCHIQ node:     none in the Pi's device tree that vchiq.device can use\n");
 		Printf((CONST_STRPTR) "  FAIL: this Emu68 or Pi firmware gives no VCHIQ node\n");
 		worse(sum, RETURN_FAIL);
 		return FALSE;
 	}
-	CONST_STRPTR compatible = DT_GetPropValue(DT_FindProperty(node, (CONST_STRPTR) "compatible"));
-	Printf((CONST_STRPTR) "  VCHIQ node:     %s (%s)\n", (const char *)DT_GetKeyName(node),
-	    compatible != NULL ? (const char *)compatible : "?");
-	DT_CloseKey(node);
+	Printf((CONST_STRPTR) "  VCHIQ node:     %s (%s)\n", (const char *)DT_GetKeyName(node), compatible);
 
 	if (OpenResource((CONST_STRPTR) "cma.resource") == NULL)
 	{

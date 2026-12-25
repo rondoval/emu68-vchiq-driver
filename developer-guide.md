@@ -38,7 +38,7 @@ information commands only.
 | `CMD_READ` | the next message of the service, copied into `io_Data` (`io_Actual` its size) |
 | `CMD_WRITE` | one message to the VPU (at most 4088 bytes) |
 | `NSCMD_VQ_BULKWRITE` / `NSCMD_VQ_BULKREAD` | a buffer to or from the VPU by DMA, any alignment; replied when it has moved |
-| `NSCMD_VQ_GETINFO` | the connection's counters and how it came up at this boot (`struct VchiqInfo`, `vi_Bringup`: fresh, resumed, repaired, re-initialised); where the VPU reaches host memory and at which bus address (`vi_ReachStart`, `vi_ReachEnd`, `vi_ReachBus`: what the `SMEM` service imports) and the VRAM, which needs no cache maintenance (`vi_UncachedStart`, `vi_UncachedEnd`) |
+| `NSCMD_VQ_GETINFO` | the connection's counters and how it came up at this boot (`struct VchiqInfo`, `vi_Bringup`: fresh, resumed, repaired, re-initialised); where the VPU reaches host memory and at which bus address (`vi_ReachStart`, `vi_ReachEnd`, `vi_ReachBus`: what the `SMEM` service imports) and the VRAM, which needs no cache maintenance (`vi_UncachedStart`, `vi_UncachedEnd`; 0, 0 if Emu68 does not say how it is mapped) |
 | `CMD_FLUSH` | every queued request of the opener's service back, `IOERR_ABORTED` |
 | `NSCMD_DEVICEQUERY` | the NSD query |
 
@@ -212,7 +212,7 @@ tests/run.sh -m smoke                   # one of every binary and path
 tests/run.sh                            # everything automatic
 tests/run.sh test_audio.py -k rates     # pytest's own selection
 tests/run.sh --collect-only -q          # the list of tests
-tests/run.sh host                       # no Amiga: the code gates, traceability
+tests/run.sh host                       # no Amiga: the logic tier, the code gates, traceability
 ```
 
 The options, beside pytest's own (emu68test's plugin and `tests/vchiqtest/plugin.py`):

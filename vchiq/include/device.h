@@ -81,9 +81,10 @@ struct VCHIQDevice
 	s32 irq; /* the doorbell's GIC SPI; -1: none, the task polls */
 	u32 window_base; /* the block of cma.resource's zone (VCHIQ_WINDOW_SIZE, page aligned); 0: none yet */
 	u32 window_size;
-	u32 window_bus; /* window_base as the VPU addresses it (/soc dma-ranges) */
-	struct vchiq_platform platform; /* the SoC's page-list format and doorbell, from the node's compatible */
-	u32 vram_start; /* the RTG card's VRAM, [start, end): needs no cache maintenance where the CPU allows; 0, 0 if none */
+	u32 window_bus; /* window_base as the VPU addresses it (through reach) */
+	struct dt_dma_window reach; /* the memory the VPU addresses itself, and at which 32-bit bus address */
+	struct vchiq_platform platform; /* the SoC's page-list format and doorbell, and where bulks reach */
+	u32 vram_start; /* the RTG card's VRAM, [start, end), if it needs no cache maintenance; else 0, 0 */
 	u32 vram_end;
 
 	/* the connection (vchiq_link.c) */

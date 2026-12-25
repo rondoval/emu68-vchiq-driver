@@ -38,19 +38,6 @@
 /* ---- accessors of the shared state -------------------------------------- */
 
 /**
- * bus_offset() - Offset from CPU address to VPU bus address.
- * @ctx: the core context
- *
- * The window's dma-ranges record maps every buffer the VPU reaches (32-bit page lists).
- *
- * Return: the offset to add to a CPU address.
- */
-static inline u32 bus_offset(const struct vchiq_ctx *ctx)
-{
-	return ctx->window_bus - (u32)ctx->window;
-}
-
-/**
  * line_offset() - Offset of an address in its cache line.
  * @addr: the address
  *

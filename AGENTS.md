@@ -36,7 +36,7 @@ or `./build.sh --build`. Zero warnings.
 
 From the component root:
 
-- After any change to C or to the tests: `tests/run.sh host` (no Amiga, seconds): the code gates over all of the component's C (kernel-doc on every function, cyclomatic complexity at most 15; `tests/complexity-allow.txt` holds the 0.6 code's exceptions at a ceiling that only goes down, a new entry 20 at most with a reason) and traceability (`tests/TRACEABILITY.md`, rewritten each run: every command `vchiq.device` serves with the tests that cover it, or as a known gap in `tests/gates/trace_items.py`). A new function needs its kernel-doc, a new device command a test that covers it. The suite builds on
+- After any change to C or to the tests, with the stack built: `tests/run.sh host` (no Amiga, seconds; needs vamos and `dtc`): the logic tier (`tests/logic/`: what `devtree_parse.c` takes from the boards' device trees and the made-up ones in `tests/trees/`, and `vchiq_bulk.c`'s checks and page lists), the code gates over all of the component's C (kernel-doc on every function, cyclomatic complexity at most 15; `tests/complexity-allow.txt` holds the 0.6 code's exceptions at a ceiling that only goes down, a new entry 20 at most with a reason) and traceability (`tests/TRACEABILITY.md`, rewritten each run: every command `vchiq.device` serves with the tests that cover it, or as a known gap in `tests/gates/trace_items.py`). A new function needs its kernel-doc, a new device command a test that covers it. The suite builds on
   emu68-common's harness (`emu68test`, from the stack's install tree): shared test code
   belongs there, this suite's part in `tests/vchiqtest/`.
 - On the hardware: `tests/run.sh -m smoke` after a change, the
@@ -109,6 +109,13 @@ What a change must not break, per binary. The reasons are in
   released, on a signal bit of their own, never `SIGF_SINGLE`. A close never
   gives up while the VPU makes progress.
 - SoC differences live in `struct vchiq_platform` only.
+- What the device tree says comes through emu68-common's `devtree.h`, by the
+  contract in the stack's `docs/devicetree-contract-proposal.md`: a node by
+  `compatible` with its `status`, never by label or path. No bus address is a 68k
+  address as it stands: the window goes through `base->reach`, a bulk through
+  `platform.data`, which on the BCM2711 is another device's window (section 3).
+- Bulk buffers in RTG memory go without cache maintenance only if
+  `DT_GetMemoryRegion()` knows how Emu68 maps it.
 
 ### videocore.audio (section 5)
 
@@ -138,4 +145,4 @@ public headers reach the others only through a copy in the build tree
 | `ahi/` | `audio_lib.c`, `audio_sub.c` (the `AHIsub_*` calls), `audio_slave.c`; `modefile.py` writes the mode file in the build |
 | `shared/include/auds_proto.h` | the AUDS wire format, for `videocore.audio` and VCHIQTest |
 | `tools/` | `VCHIQInfo.c`; `vchiqtest/` one file per command; `common/` the tools' shared code (`vchiq_client.c` a service as Exec I/O, `debugport.c`, `waiter.c`, `args.h`) |
-| `tests/` | `run.sh` the entry point, `conftest.py`, `vchiqtest/` the suite's fixtures and helpers, `test_*.py` one module per area; `.venv/`, `.machine/` and `runs/` are not checked in |
+| `tests/` | `run.sh` the entry point, `conftest.py`, `vchiqtest/` the suite's fixtures and helpers, `test_*.py` one module per area, `logic/` and `trees/` the logic tier, `gates/`; `.venv/`, `.machine/` and `runs/` are not checked in |

@@ -18,7 +18,7 @@
  *   + VCHIQ_FRAG_MEM_SIZE      page lists, one slot per (service, direction, bulk)
  *
  * Using it:
- *   1. A struct vchiq_platform for the SoC, the data range from /soc dma-ranges,
+ *   1. A struct vchiq_platform for the SoC, with the memory that bulks reach,
  *      vchiq_attach(); optionally ctx->uncached_* and ctx->timer.
  *   2. vchiq_connect(): fresh init, resume or repair, then CONNECT.
  *   3. vchiq_queue_service_open(), poll until the service leaves OPENING;
@@ -64,6 +64,7 @@
 #include <exec/types.h>
 #include <exec/errors.h>
 #include <types.h>
+#include <devtree.h>
 #include <perf.h>
 #include <timing.h>
 
@@ -148,13 +149,17 @@ enum vchiq_reason
 
 /* ---- the platform ------------------------------------------------------- */
 
-/* What differs between the SoCs: the caller fills it from the vchiq node's compatible and dma-ranges. */
+/* What the vchiq node is compatible with on the SoCs the core runs on. */
+#define VCHIQ_COMPATIBLE_BCM2711 "brcm,bcm2711-vchiq" /* Pi 4, CM4: Cortex-A72 */
+#define VCHIQ_COMPATIBLE_BCM2836 "brcm,bcm2836-vchiq" /* Pi 2 (v1.2), Pi 3, CM3, Zero 2 W: Cortex-A53 */
+
+/* What differs between the SoCs: the caller fills it from the device tree. */
 struct vchiq_platform
 {
-	u8 addr36;          /* BCM2711: page lists hold 36-bit physical page ids; else 32-bit bus addresses */
-	u8 doorbell_gic;    /* the doorbell is a GIC SPI (BCM2711); else no interrupt the stack can take yet */
-	u32 data_cpu_start; /* 32-bit page lists: the CPU range the VPU reaches, [start, end), through the */
-	u32 data_cpu_end;   /* window's dma-ranges record (a bus address is the CPU one + window_bus - window) */
+	u8 addr36;                 /* BCM2711: page lists hold 36-bit page ids; else 32-bit bus addresses */
+	u8 doorbell_gic;           /* the doorbell is a GIC SPI (BCM2711); else no interrupt the stack can take yet */
+	struct dt_dma_window data; /* the memory the VPU's DMA engine reaches for bulks, and at which bus address;
+	                              every address in it fits the page lists' width */
 };
 
 /* ---- the context -------------------------------------------------------- */
@@ -299,8 +304,8 @@ struct vchiq_ctx
  * the window's fixed layout (above); touches nothing in the window.
  * @window, @window_size: the window's CPU address and size, at least
  *     VCHIQ_WINDOW_MIN_SIZE, non-cacheable for both sides.
- * @window_bus: the window's VPU bus address, page aligned (the vchiq node's
- *     dma-ranges translation of @window).
+ * @window_bus: the window's VPU bus address, page aligned (what
+ *     DT_GetDmaWindow() gives for the vchiq node).
  * @bell: the doorbell block (the vchiq node's reg); VCHIQ_BELL2 rings the VPU.
  * @clock: the clock, which the polled waits and the timings read (DT_GetClock()), copied.
  * @platform: copied.
@@ -492,8 +497,8 @@ void vchiq_release_message(struct vchiq_ctx *ctx, volatile struct vchiq_header *
  * partial ones in afterwards), so neighbouring data
  * in the same lines is never touched.
  *
- * 0, VQERR_CLOSED, IOERR_BADADDRESS (NULL @data; on 32-bit platforms a buffer
- * outside the VPU's data range), IOERR_BADLENGTH (@size 0, a bad @dir, a
+ * 0, VQERR_CLOSED, IOERR_BADADDRESS (NULL @data; a buffer outside the
+ * platform's data window, such as Chip RAM), IOERR_BADLENGTH (@size 0, a bad @dir, a
  * buffer of more than VCHIQ_PAGELIST_MAX_ENTRIES runs of pages),
  * IOERR_UNITBUSY (VCHIQ_NUM_SERVICE_BULKS transfers of @dir in flight on the
  * service, no free fragment slot, no room in our stream), VQERR_NOCONNECTION.

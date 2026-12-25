@@ -62,7 +62,7 @@ A VCHIQ client needs four things:
 
 | Need | Here |
 |---|---|
-| Doorbell | found through the device tree (the `vchiq` label), mapped by Emu68 |
+| Doorbell | found through the device tree (by `compatible`), mapped by Emu68 |
 | Interrupt | `gic400.library`; a polled tick where there is no interrupt driver (Pi 3) |
 | One firmware call, with the slot area's bus address | `mailbox.resource` |
 | Coherent memory: 336 KiB, below 1 GiB, persistent across Amiga resets | a block of `cma.resource`'s uncached zone (3.1) |
@@ -74,11 +74,15 @@ These facts shape everything else:
   line, and the receiver rewrites a word inside the sender's slot to claim it.
   A write-back of a stale line would destroy the VPU's writes.
 * **The VPU sees the lowest 1 GiB only, through the `0xC0000000` alias**
-  (`/soc` `dma-ranges`). The slot area and page lists live there.
+  (`/soc` `dma-ranges`). The slot area and page lists live there. The device
+  takes the offset and the reach from the vchiq node's DMA window.
 * **Bulk payloads are not bound by that on the BCM2711.** Its firmware uses
   36-bit page lists and a DMA engine that sees all memory, so sound, pictures
-  and streams can live in ordinary Fast RAM (identity mapped under Emu68: 68k
-  address = ARM physical). They stay cacheable, cleaned before a
+  and streams can live in ordinary Fast RAM. That engine is a channel of the
+  `brcm,bcm2711-dma` controller, on another bus (`/scb`) than the vchiq node, so
+  what it reaches, and at which address, is that controller's DMA window, as in
+  Linux. Under Emu68 the addresses are the 68k's own today. A buffer outside the
+  window (Chip RAM) is refused. The payloads stay cacheable, cleaned before a
   transmit and invalidated after a receive. Partial cache lines at the ends of
   a receive go through the VPU's fragment pool, so any alignment works.
 * **Everything in shared memory is little-endian**, and the services'
@@ -94,7 +98,9 @@ Emu68 maps Fast RAM write-back and the VideoCore windows (`vc4-mem` for the RTG
 driver, the firmware's `gpu_mem`) write-through, and no 68k-side mechanism
 changes that. On the Cortex-A72 and A53 write-through is non-cacheable in
 effect, which is why the RTG framebuffer needs no cache flushes and bulk buffers
-inside `vc4-mem` skip cache maintenance.
+inside `vc4-mem` skip cache maintenance. A later Emu68 states the mapping in the
+device tree; where a tree has the RTG memory without it, the buffers there are
+treated as cached.
 
 The slot area is a block of Emu68's general uncached zone: the `cma` overlay
 (4 MiB by default, made in whole 2 MiB; the window's 336 KiB fit the
