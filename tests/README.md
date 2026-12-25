@@ -54,7 +54,7 @@ The logic tier (`logic/`) runs the device's own sources under vamos.
 the checks and the page lists of `vchiq_bulk.c`. The trees are the CM4's, a Pi
 3's and the PI5's, which emu68-common's harness brings, in today's form and in
 that of the device tree contract
-(`emu68-driver-stack/docs/devicetree-contract-proposal.md`), and made-up ones in
+(`emu68-driver-stack/docs/devicetree-contract.md`), and made-up ones in
 `trees/`, each the CM4's with one thing changed. A test states the contract.
 
 The gates (`gates/`):

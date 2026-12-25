@@ -110,7 +110,7 @@ What a change must not break, per binary. The reasons are in
   gives up while the VPU makes progress.
 - SoC differences live in `struct vchiq_platform` only.
 - What the device tree says comes through emu68-common's `devtree.h`, by the
-  contract in the stack's `docs/devicetree-contract-proposal.md`: a node by
+  contract in the stack's `docs/devicetree-contract.md`: a node by
   `compatible` with its `status`, never by label or path. No bus address is a 68k
   address as it stands: the window goes through `base->reach`, a bulk through
   `platform.data`, which on the BCM2711 is another device's window (section 3).

@@ -2,7 +2,7 @@
 """What vchiq.device takes from the device tree (devtree_parse.c under vamos), on the CM4's and a Pi 3's tree in
 today's form and in the new one, and what it refuses; which bulk buffers it takes, and the addresses the VPU gets for
 them (vchiq_bulk.c). The rules are those of the device tree contract
-(emu68-driver-stack/docs/devicetree-contract-proposal.md, 5.2 and 5.6)."""
+(emu68-driver-stack/docs/devicetree-contract.md, 5.2 and 5.6)."""
 from __future__ import annotations
 
 from pathlib import Path
