@@ -230,8 +230,8 @@ s32 vchiq_link_up(struct VCHIQDevice *base)
 
 	base->up = TRUE;
 	Kprintf("[vchiq] up: session %ld, VCHIQ version %ld, %s %ld, task %08lx\n", ctx->host->sessions,
-	        ctx->host->version_common, base->irq >= 0 ? "interrupt" : "polling every ms:",
-	        base->irq >= 0 ? base->irq : (LONG)UNIT_POLL_MS, (ULONG)base->task);
+	        ctx->host->version_common, base->isr_installed ? "interrupt" : "polling every ms:",
+	        base->isr_installed ? (LONG)base->irq_line.number : (LONG)UNIT_POLL_MS, (ULONG)base->task);
 	/* the task has not polled yet: wake it so it arms the doorbell */
 	Signal(base->task, 1UL << base->irq_signal);
 	return 0;

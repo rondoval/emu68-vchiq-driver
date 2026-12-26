@@ -4,7 +4,7 @@
 emu68_logic_program(LogicTree
     SOURCES tree.c
     INCLUDES ${PROJECT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/vchiq/include
-    LIBRARIES GIC400::gic400_headers
+    LIBRARIES GIC400::gic400_headers InterruptLibrary::interrupt_headers
     OPTIONS -Wall -Wextra -Wconversion -Wsign-conversion -Wshadow -Wmissing-prototypes -Wstrict-prototypes)
 # The device's headers insist on them; no test reads them.
 target_compile_definitions(LogicTree PRIVATE

@@ -53,6 +53,7 @@ target_link_libraries(vchiq_device
     PRIVATE
         Emu68Common::common
         GIC400::gic400_headers
+        InterruptLibrary::interrupt_headers
 )
 
 # ROM-able: no writable .data/.bss may sneak in; the layout contract (entry at

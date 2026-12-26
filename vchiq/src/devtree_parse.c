@@ -180,8 +180,10 @@ u32 DevTreeParse(struct VCHIQDevice *base)
 	}
 	BOOL doorbell_gic = base->platform.doorbell_gic;
 	base->bell = DT_GetBaseAddressVirtual(DeviceTreeBase, node, 0);
-	base->irq = doorbell_gic ? DT_GetInterrupt(DeviceTreeBase, node, 0) : -1; /* -1: the device polls */
-	if (base->bell == NULL || (doorbell_gic && base->irq < 0))
+	/* Without an interrupt the device polls */
+	if (!doorbell_gic || !DT_ResolveInterrupt(DeviceTreeBase, node, 0, &base->irq_interrupt))
+		base->irq_interrupt.controller = NULL;
+	if (base->bell == NULL || (doorbell_gic && base->irq_interrupt.controller == NULL))
 	{
 		Kprintf("[vchiq] %s: the vchiq node has no usable reg or interrupts\n", __func__);
 		return ENODEV;

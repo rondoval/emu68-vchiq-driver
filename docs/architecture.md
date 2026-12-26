@@ -63,7 +63,7 @@ A VCHIQ client needs four things:
 | Need | Here |
 |---|---|
 | Doorbell | found through the device tree (by `compatible`), mapped by Emu68 |
-| Interrupt | `gic400.library`; a polled tick where there is no interrupt driver (Pi 3) |
+| Interrupt | `interrupt.library` 2 where Emu68 carries it, `gic400.library` otherwise (emu68-common's `intline.h`); a polled tick where there is no interrupt driver (Pi 3) |
 | One firmware call, with the slot area's bus address | `mailbox.resource` |
 | Coherent memory: 336 KiB, below 1 GiB, persistent across Amiga resets | a block of `cma.resource`'s uncached zone (3.1) |
 

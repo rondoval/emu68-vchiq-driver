@@ -199,7 +199,7 @@ static void UnitTask(struct VCHIQDevice *base, struct Task *parent)
 
 	/* no doorbell interrupt (BCM2836/7): a timer tick runs the round instead */
 	struct drv_timer tick;
-	BOOL polled = base->irq < 0;
+	BOOL polled = base->irq_interrupt.controller == NULL;
 	if (polled && !drv_timer_open(&tick, SysBase))
 	{
 		Kprintf("[vchiq] %s: no timer to poll with\n", __func__);

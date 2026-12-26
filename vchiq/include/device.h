@@ -32,6 +32,8 @@
 #include <types.h>
 #include <barrier.h>
 #include <debug.h>
+#include <devtree.h>
+#include <intline.h>
 #include <drv_waitq.h>
 #include <reset_guard.h>
 #include <devices/vchiq.h>
@@ -78,7 +80,7 @@ struct VCHIQDevice
 	/* hardware, at the first open: the window from cma.resource (vchiq_link.c), the rest from the device tree (devtree_parse.c) */
 	volatile u8 *bell;
 	struct clock clock; /* timing.h: from the device tree */
-	s32 irq; /* the doorbell's GIC SPI; -1: none, the task polls */
+	struct dt_interrupt irq_interrupt; /* the doorbell's interrupt, as the device tree names it; controller NULL: none, the task polls */
 	u32 window_base; /* the block of cma.resource's zone (VCHIQ_WINDOW_SIZE, page aligned); 0: none yet */
 	u32 window_size;
 	u32 window_bus; /* window_base as the VPU addresses it (through reach) */
@@ -110,7 +112,8 @@ struct VCHIQDevice
 	u32 perf_reported_at; /* the task's last report of the bulk path's timings (profile tier) */
 
 	/* the doorbell's interrupt server (irq.c) */
-	struct Library *gic400Base;
+	struct int_service irq_service; /* intline.h: interrupt.library, or gic400.library where there is none */
+	struct int_line irq_line;		/* the doorbell's line there, while isr_installed */
 	struct Interrupt isr;
 	BOOL isr_installed;
 	u32 interrupts; /* taken, for VCHIQInfo COUNTERS */

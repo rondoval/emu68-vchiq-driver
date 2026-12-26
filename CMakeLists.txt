@@ -25,12 +25,13 @@ if(EMU68_BUILD_STAMP)   # local-build marker from the stack's build.sh; empty in
 endif()
 
 # Dependencies: emu68-common (devtree helpers, driver task, reset guard, cache
-# ops, MMIO/timing headers, dma_mem, drv_waitq) and gic400.library's headers (the
-# doorbell interrupt server).  The client headers of mailbox.resource (the VCHIQ init
+# ops, MMIO/timing headers, dma_mem, drv_waitq) and the headers of gic400.library and
+# interrupt.library (the doorbell interrupt server goes to the one this Emu68 has).  The client headers of mailbox.resource (the VCHIQ init
 # tag goes through MB_RawCommand) and cma.resource (the window) come with the
 # toolchain image (amiga-build-container).
 find_package(Emu68Common 3.0 CONFIG REQUIRED) # 3.0: the major version, DT_FindCompatible(), DT_GetMemoryRegion(), the DT_GetDmaWindow() of every bus; 2.10: reset_guard_ack(); 2.7: reset_guard_remove() refuses during a reset; 2.6: reset_guard_set_defer(); 2.4: the test harness (Emu68Common::kv, emu68test); 2.3: prefs_open(), strfit(); 2.1: drv_waitq
 find_package(GIC400 1.3 CONFIG REQUIRED)
+find_package(InterruptLibrary 2.0 CONFIG REQUIRED) # headers only: the library is in Emu68's ROM
 
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     set(CMAKE_INSTALL_PREFIX "${CMAKE_SOURCE_DIR}/install" CACHE PATH "Install path" FORCE)

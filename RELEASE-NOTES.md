@@ -15,6 +15,9 @@ Changes since 0.8.
 - **For developers:** `vi_ReachStart` is where the RAM starts now, no longer 0, and
   `vi_ReachBus` goes with it; the sum that gives a bus address is the same. Needs
   emu68-common 3.0.
+- **For developers:** the doorbell's interrupt goes through `interrupt.library` on an Emu68
+  that carries it, and through `gic400.library` on every other, as before. Building needs
+  the headers of emu68-interrupt-library.
 
 ---
 

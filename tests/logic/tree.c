@@ -127,6 +127,7 @@ static void print_hex(const char *prefix, const char *name, ULONG value)
 static BOOL step_parse(void *context, const char *prefix, const char *operands)
 {
 	struct VCHIQDevice *base = context;
+	struct ExecBase *SysBase = base->sysBase;
 
 	if (operands != NULL || !served)
 		return FALSE;
@@ -136,7 +137,11 @@ static BOOL step_parse(void *context, const char *prefix, const char *operands)
 		return TRUE;
 
 	print_hex(prefix, ".bell", (ULONG)base->bell);
-	print_hex(prefix, ".irq", (ULONG)base->irq);
+	/* The number at the GIC, which is what gic400.library takes; -1 for a device that polls */
+	print_hex(prefix, ".irq",
+			  base->irq_interrupt.controller != NULL
+				  ? (ULONG)DT_GetGicNumber(OpenResource((CONST_STRPTR) "devicetree.resource"), &base->irq_interrupt)
+				  : (ULONG)-1);
 	print_hex(prefix, ".window_bus", base->window_bus);
 	print_hex(prefix, ".reach.start", base->reach.start);
 	print_hex(prefix, ".reach.end", base->reach.end);
