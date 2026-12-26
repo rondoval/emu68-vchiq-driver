@@ -51,14 +51,14 @@ def entries(step: dict[str, str]) -> list[int]:
     return found
 
 
-@pytest.mark.parametrize("tree", ["cm4", "cm4-guest"])
-def test_the_cm4_reads_the_same_on_either_form_of_the_tree(ask, tree):
-    """The VPU itself sees 1 GiB, 0xc0000000 higher; its bulks reach all of the RAM."""
+@pytest.mark.parametrize("tree, end_of_ram", [("cm4", 0x79800000), ("cm4-guest", 0x78800000)])
+def test_the_cm4_reads_the_same_on_either_form_of_the_tree(ask, tree, end_of_ram):
+    """The VPU itself sees 1 GiB, 0xc0000000 higher; its bulks reach all of the RAM, whose end depends on the Emu68."""
     (step,) = ask(tree)
     assert step["found"] == "yes"
     assert numbers(step, "bell", "irq", "window_bus") == (0xF200B840, 66, 0xF1C01000)
     assert numbers(step, "reach.start", "reach.end") == (0x01000000, 0x40000000)
-    assert numbers(step, "data.start", "data.end") == (0x01000000, 0x79800000)
+    assert numbers(step, "data.start", "data.end") == (0x01000000, end_of_ram)
     assert numbers(step, "vram.start", "vram.end") == (0x32000000, 0x34000000)
 
 
@@ -89,10 +89,10 @@ def test_a_window_the_vpu_cannot_see_is_refused(ask):
 @pytest.mark.parametrize("tree", ["cm4", "cm4-guest"])
 def test_a_36_bit_page_list_names_the_pages_of_the_ram(ask, tree):
     """Address bits 12 to 35 in bits 8 to 31, the number of pages less one below: 256 at most in one entry."""
-    _, small, large, last = ask(tree, "0x48000010,0x2000", "0x02000000,0x101000", "0x797ff000,0x1000")
+    _, small, large, last = ask(tree, "0x48000010,0x2000", "0x02000000,0x101000", "0x787ff000,0x1000")
     assert (small["offset"], entries(small)) == ("0x00000010", [0x04800002])
     assert entries(large) == [0x002000FF, 0x00210000]
-    assert entries(last) == [0x0797FF00]
+    assert entries(last) == [0x0787FF00]
     assert [step["cache"] for step in (small, large, last)] == ["yes"] * 3
 
 
@@ -105,7 +105,7 @@ def test_a_32_bit_page_list_names_bus_addresses(ask, tree):
 
 
 @pytest.mark.parametrize("tree, window, over_the_end", [
-    ("cm4", CM4_WINDOW, "0x797ff000,0x1001"), ("cm4-guest", CM4_WINDOW, "0x797ff000,0x1001"),
+    ("cm4", CM4_WINDOW, "0x797ff000,0x1001"), ("cm4-guest", CM4_WINDOW, "0x787ff000,0x1001"),
     ("pi3-regions", PI3_WINDOW, "0x3a5ff000,0x1001"), ("pi3-guest", PI3_WINDOW, "0x3a5ff000,0x1001"),
 ])
 def test_a_buffer_outside_the_ram_is_refused(ask, tree, window, over_the_end):
