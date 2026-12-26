@@ -122,6 +122,14 @@ def test_each_address_takes_the_offset_of_its_own_bus(ask):
     assert entries(bulk) == [0x40200000]
 
 
+def test_the_range_that_holds_the_window_and_fits_the_page_list_counts(ask):
+    """A made-up tree: the VPU has the window in its second range; the DMA engine's first one is past 36 bits."""
+    found, bulk, below = ask("several-ranges", "0x22000000,0x1000", "0x02000000,0x1000")
+    assert numbers(found, "window_bus", "reach.start", "reach.end") == (0xF1C01000, 0x20000000, 0x40000000)
+    assert numbers(found, "data.start", "data.end") == (0x01000000, 0x78800000)
+    assert (entries(bulk), entries(below)) == ([0x42200000], [0x40200000])
+
+
 @pytest.mark.parametrize("tree, cache", [
     ("cm4", "no"),              # an old Emu68 does not say; its builds map it write-through
     ("cm4-guest", "no"),        # write-through

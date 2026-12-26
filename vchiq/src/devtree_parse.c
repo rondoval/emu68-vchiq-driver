@@ -64,26 +64,33 @@ static APTR find_vchiq_node(APTR DeviceTreeBase, struct vchiq_platform *platform
 }
 
 /**
- * find_reach() - Find the memory a device reaches, around the shared window.
+ * find_reach() - Find the range of memory a device reaches that contains the shared window.
  * @base: the device base, the window taken
  * @DeviceTreeBase: devicetree.resource
  * @node: the device's node
  * @address_bits: how many bits of a bus address the protocol has room for
  * @reach: gets the memory and the offset to its bus addresses; unchanged on failure
  *
- * Return: FALSE if the device does not reach the window, or part of the memory has a longer bus address.
+ * A range with a longer bus address anywhere in it does not count, as bulk buffers can be in all of it.
+ *
+ * Return: FALSE if the device has no such range.
  */
 static BOOL find_reach(const struct VCHIQDevice *base, APTR DeviceTreeBase, APTR node, u32 address_bits,
                        struct dt_dma_window *reach)
 {
 	struct dt_dma_window found;
-	if (!DT_GetDmaWindow(DeviceTreeBase, node, base->window_base, base->window_size, &found))
-		return FALSE;
-	bus_addr_t last = found.end - 1u + found.offset;
-	if ((last >> address_bits) != 0)
-		return FALSE;
-	*reach = found;
-	return TRUE;
+	for (u32 index = 0; DT_GetDmaWindow(DeviceTreeBase, node, index, &found); index++)
+	{
+		const BOOL inside = base->window_base >= found.start && base->window_base < found.end &&
+		                    base->window_size <= found.end - base->window_base;
+		const bus_addr_t last = found.end - 1u + found.offset;
+		if (inside && (last >> address_bits) == 0)
+		{
+			*reach = found;
+			return TRUE;
+		}
+	}
+	return FALSE;
 }
 
 /**
