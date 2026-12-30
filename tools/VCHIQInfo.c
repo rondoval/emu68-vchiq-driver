@@ -251,7 +251,7 @@ static BOOL gcmd_ask(const char *cmd, LONG *status, char *text, ULONG room, u32 
 static int do_gcmd(const char *const *cmds, ULONG ncmds)
 {
 	DeviceTreeBase = OpenResource((CONST_STRPTR) "devicetree.resource");
-	if (DeviceTreeBase == NULL || !DT_GetClock(DeviceTreeBase, &clock))
+	if (DeviceTreeBase == NULL || !CDT_GetClock(DeviceTreeBase, &clock))
 	{
 		Printf((CONST_STRPTR) "no clock in the device tree\n");
 		return RETURN_FAIL;
@@ -356,7 +356,7 @@ static APTR find_vchiq_node(const char **compatible)
 	static const char *const names[] = {VCHIQ_COMPATIBLE_BCM2711, VCHIQ_COMPATIBLE_BCM2836};
 	for (ULONG i = 0; i < ARRAY_SIZE(names); i++)
 	{
-		APTR node = DT_FindCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)names[i], DT_STATUS_OKAY);
+		APTR node = CDT_FindKeyByCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)names[i], DT_STATUS_OKAY);
 		if (node != NULL)
 		{
 			*compatible = names[i];

@@ -140,7 +140,7 @@ static BOOL step_parse(void *context, const char *prefix, const char *operands)
 	/* The number at the GIC, which is what gic400.library takes; -1 for a device that polls */
 	print_hex(prefix, ".irq",
 			  base->irq_interrupt.controller != NULL
-				  ? (ULONG)DT_GetGicNumber(OpenResource((CONST_STRPTR) "devicetree.resource"), &base->irq_interrupt)
+				  ? (ULONG)CDT_GetGicNumber(OpenResource((CONST_STRPTR) "devicetree.resource"), &base->irq_interrupt)
 				  : (ULONG)-1);
 	print_hex(prefix, ".window_bus", base->window_bus);
 	print_hex(prefix, ".reach.start", base->reach.start);

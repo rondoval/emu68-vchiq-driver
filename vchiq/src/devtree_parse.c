@@ -53,7 +53,7 @@ static APTR find_vchiq_node(APTR DeviceTreeBase, struct vchiq_platform *platform
 
 	for (u32 i = 0; i < sizeof(socs) / sizeof(socs[0]); i++)
 	{
-		APTR node = DT_FindCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)socs[i].compatible, DT_STATUS_OKAY);
+		APTR node = CDT_FindKeyByCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)socs[i].compatible, DT_STATUS_OKAY);
 		if (node != NULL)
 		{
 			*platform = (struct vchiq_platform){.addr36 = socs[i].addr36, .doorbell_gic = socs[i].doorbell_gic};
@@ -61,36 +61,6 @@ static APTR find_vchiq_node(APTR DeviceTreeBase, struct vchiq_platform *platform
 		}
 	}
 	return NULL;
-}
-
-/**
- * find_reach() - Find the range of memory a device reaches that contains the shared window.
- * @base: the device base, the window taken
- * @DeviceTreeBase: devicetree.resource
- * @node: the device's node
- * @address_bits: how many bits of a bus address the protocol has room for
- * @reach: gets the memory and the offset to its bus addresses; unchanged on failure
- *
- * A range with a longer bus address anywhere in it does not count, as bulk buffers can be in all of it.
- *
- * Return: FALSE if the device has no such range.
- */
-static BOOL find_reach(const struct VCHIQDevice *base, APTR DeviceTreeBase, APTR node, u32 address_bits,
-                       struct dt_dma_window *reach)
-{
-	struct dt_dma_window found;
-	for (u32 index = 0; DT_GetDmaWindow(DeviceTreeBase, node, index, &found); index++)
-	{
-		const BOOL inside = base->window_base >= found.start && base->window_base < found.end &&
-		                    base->window_size <= found.end - base->window_base;
-		const bus_addr_t last = found.end - 1u + found.offset;
-		if (inside && (last >> address_bits) == 0)
-		{
-			*reach = found;
-			return TRUE;
-		}
-	}
-	return FALSE;
 }
 
 /**
@@ -107,7 +77,8 @@ static BOOL find_reach(const struct VCHIQDevice *base, APTR DeviceTreeBase, APTR
 static BOOL find_dma(struct VCHIQDevice *base, APTR DeviceTreeBase, APTR node)
 {
 	struct vchiq_platform *platform = &base->platform;
-	if (!find_reach(base, DeviceTreeBase, node, BUS_ADDRESS_BITS, &base->reach))
+	const void *window = (const void *)base->window_base;
+	if (!CDT_FindDMARange(DeviceTreeBase, node, window, base->window_size, BUS_ADDRESS_BITS, &base->reach))
 	{
 		Kprintf("[vchiq] %s: the VPU cannot reach the window at %08lx\n", __func__, base->window_base);
 		return FALSE;
@@ -117,8 +88,8 @@ static BOOL find_dma(struct VCHIQDevice *base, APTR DeviceTreeBase, APTR node)
 	platform->data = base->reach;
 	if (!platform->addr36)
 		return TRUE;
-	APTR dma = DT_FindCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)DMA40_COMPATIBLE, DT_STATUS_OKAY);
-	if (!find_reach(base, DeviceTreeBase, dma, PAGELIST_ADDRESS_BITS_36, &platform->data))
+	APTR dma = CDT_FindKeyByCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)DMA40_COMPATIBLE, DT_STATUS_OKAY);
+	if (!CDT_FindDMARange(DeviceTreeBase, dma, window, base->window_size, PAGELIST_ADDRESS_BITS_36, &platform->data))
 	{
 		Kprintf("[vchiq] %s: no " DMA40_COMPATIBLE " that reaches the RAM\n", __func__);
 		return FALSE;
@@ -136,7 +107,7 @@ static void find_vram(struct VCHIQDevice *base, APTR DeviceTreeBase)
 	struct dt_memory_region vram;
 	base->vram_start = 0;
 	base->vram_end = 0;
-	if (!DT_GetMemoryRegion(DeviceTreeBase, (CONST_STRPTR)RTG_MEMORY_COMPATIBLE, &vram))
+	if (!CDT_GetMemoryRegion(DeviceTreeBase, (CONST_STRPTR)RTG_MEMORY_COMPATIBLE, &vram))
 		return;
 	if (vram.cache == DT_CACHE_UNKNOWN)
 	{
@@ -166,7 +137,7 @@ u32 DevTreeParse(struct VCHIQDevice *base)
 		return ENODEV;
 	}
 
-	if (!DT_GetClock(DeviceTreeBase, &base->clock))
+	if (!CDT_GetClock(DeviceTreeBase, &base->clock))
 	{
 		Kprintf("[vchiq] %s: no clock in the device tree\n", __func__);
 		return ENODEV;
@@ -179,9 +150,9 @@ u32 DevTreeParse(struct VCHIQDevice *base)
 		return ENODEV;
 	}
 	BOOL doorbell_gic = base->platform.doorbell_gic;
-	base->bell = DT_GetBaseAddressVirtual(DeviceTreeBase, node, 0);
+	base->bell = CDT_GetRegAddress(DeviceTreeBase, node, 0);
 	/* Without an interrupt the device polls */
-	if (!doorbell_gic || !DT_ResolveInterrupt(DeviceTreeBase, node, 0, &base->irq_interrupt))
+	if (!doorbell_gic || !CDT_GetInterrupt(DeviceTreeBase, node, 0, &base->irq_interrupt))
 		base->irq_interrupt.controller = NULL;
 	if (base->bell == NULL || (doorbell_gic && base->irq_interrupt.controller == NULL))
 	{

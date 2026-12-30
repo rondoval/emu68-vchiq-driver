@@ -115,7 +115,7 @@ What a change must not break, per binary. The reasons are in
   address as it stands: the window goes through `base->reach`, a bulk through
   `platform.data`, which on the BCM2711 is another device's window (section 3).
 - Bulk buffers in RTG memory go without cache maintenance only if
-  `DT_GetMemoryRegion()` knows how Emu68 maps it.
+  `CDT_GetMemoryRegion()` knows how Emu68 maps it.
 
 ### videocore.audio (section 5)
 

@@ -305,9 +305,9 @@ struct vchiq_ctx
  * @window, @window_size: the window's CPU address and size, at least
  *     VCHIQ_WINDOW_MIN_SIZE, non-cacheable for both sides.
  * @window_bus: the window's VPU bus address, page aligned (what
- *     DT_GetDmaWindow() gives for the vchiq node).
+ *     CDT_GetDMARange() gives for the vchiq node).
  * @bell: the doorbell block (the vchiq node's reg); VCHIQ_BELL2 rings the VPU.
- * @clock: the clock, which the polled waits and the timings read (DT_GetClock()), copied.
+ * @clock: the clock, which the polled waits and the timings read (CDT_GetClock()), copied.
  * @platform: copied.
  * 0, or IOERR_BADADDRESS for a NULL pointer, an unaligned @window_bus or a
  * window too small.

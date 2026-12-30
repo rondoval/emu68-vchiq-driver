@@ -108,10 +108,10 @@ static ULONG audio_pins(void)
 	if (DeviceTreeBase == NULL)
 		return 0;
 
-	APTR node = DT_FindCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)GPIO_COMPATIBLE_BCM2711, DT_STATUS_OKAY);
+	APTR node = CDT_FindKeyByCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)GPIO_COMPATIBLE_BCM2711, DT_STATUS_OKAY);
 	if (node == NULL)
-		node = DT_FindCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)GPIO_COMPATIBLE_BCM2835, DT_STATUS_OKAY);
-	const volatile tGpioRegs *gpio = DT_GetBaseAddressVirtual(DeviceTreeBase, node, 0);
+		node = CDT_FindKeyByCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)GPIO_COMPATIBLE_BCM2835, DT_STATUS_OKAY);
+	const volatile tGpioRegs *gpio = CDT_GetRegAddress(DeviceTreeBase, node, 0);
 	return gpio != NULL ? VCHIQ_LE32(gpio->GPFSEL[AUDIO_JACK_GPFSEL]) : 0;
 }
 

@@ -201,7 +201,7 @@ int main(void)
 	memset(&t, 0, sizeof(t));
 	t.waiter.sig = -1;
 	APTR DeviceTreeBase = OpenResource((CONST_STRPTR) "devicetree.resource");
-	if (DeviceTreeBase == NULL || !DT_GetClock(DeviceTreeBase, &t.clock))
+	if (DeviceTreeBase == NULL || !CDT_GetClock(DeviceTreeBase, &t.clock))
 	{
 		kv_str("fail", "no clock in the device tree");
 		goto out_run;

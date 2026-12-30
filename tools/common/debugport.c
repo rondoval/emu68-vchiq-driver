@@ -22,7 +22,7 @@
  */
 static volatile UBYTE *debug_port(void)
 {
-	return DT_GetDebugPort(OpenResource((CONST_STRPTR) "devicetree.resource"));
+	return CDT_GetDebugPort(OpenResource((CONST_STRPTR) "devicetree.resource"));
 }
 
 /**
