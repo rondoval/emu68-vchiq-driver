@@ -36,8 +36,7 @@ ship with [Kinora](https://github.com/rondoval/kinora). They need the
 
 - A **Raspberry Pi 4 or CM4** on a PiStorm. (Pi 3 support is written but
   untested.)
-- **Emu68 newer than 1.1.0-beta.1**: the tagged releases do not have the `cma`
-  overlay yet.
+- **Emu68 26.0 or newer**, which has the `cma` overlay.
 - **AmigaOS 3.x.**
 - **AHI 4 or 6** for sound.
 
