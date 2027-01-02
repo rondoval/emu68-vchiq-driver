@@ -4,17 +4,18 @@
  *
  * The VPU rings BELL0 when it fires one of our remote events (a message, a
  * recycled slot).  The server only acknowledges the doorbell and signals the
- * unit task, which does the work.  Only a GIC SPI (BCM2711, gic400.library) is
- * taken; without one (BCM2836/7: no driver for its interrupt controller yet)
- * nothing is installed and the unit task polls.
+ * unit task, which does the work.  The server goes on the doorbell's line at
+ * the library that serves interrupts (intline.h): interrupt.library, or
+ * gic400.library where there is none.  Only an interrupt of a GIC (BCM2711,
+ * BCM2712) is taken; without one (BCM2836/7: no driver for its interrupt
+ * controller yet) nothing is installed and the unit task polls.
  */
 #include <device.h> /* first: __NOLIBBASE__ for the proto headers below */
 
 #ifdef __INTELLISENSE__
-#include <clib/gic400_protos.h>
+#include <clib/devicetree_protos.h>
 #else
-#define GIC400_BASE_NAME base->gic400Base
-#include <proto/gic400.h>
+#include <proto/devicetree.h>
 #endif
 
 #include <stddef.h> /* offsetof, for the server's operands */
@@ -24,7 +25,7 @@
 #define LVO_SIGNAL (-324)
 
 /**
- * vchiq_int_isr() - The doorbell's interrupt server, which gic400 calls.
+ * vchiq_int_isr() - The doorbell's interrupt server.
  * @SysBase: exec, for Signal()
  * @base: the device (is_Data)
  * @irq: the interrupt number, unused
@@ -89,12 +90,11 @@ s32 vchiq_int_enable(struct VCHIQDevice *base)
 {
 	struct ExecBase *SysBase = base->sysBase;
 
-	if (base->irq < 0)
+	if (base->irq_interrupt.controller == NULL)
 		return 0;
-	base->gic400Base = OpenLibrary((CONST_STRPTR) "gic400.library", 0);
-	if (base->gic400Base == NULL)
+	if (!int_service_open(SysBase, &base->irq_service))
 	{
-		Kprintf("[vchiq] gic400.library missing\n");
+		Kprintf("[vchiq] no %s and no %s\n", INTERRUPTNAME, INT_GIC400_NAME);
 		return VQERR_NOCONNECTION;
 	}
 
@@ -102,11 +102,15 @@ s32 vchiq_int_enable(struct VCHIQDevice *base)
 	base->isr.is_Node.ln_Name = (char *)"vchiq doorbell";
 	base->isr.is_Data = base;
 	base->isr.is_Code = (APTR)vchiq_int_isr;
-	if (AddIntServerEx((ULONG)base->irq, 0, FALSE, &base->isr) < 0)
+
+	LONG error = int_line_resolve(&base->irq_service, OpenResource((CONST_STRPTR) "devicetree.resource"),
+								  &base->irq_interrupt, &base->irq_line);
+	if (error == INTERR_OK)
+		error = int_line_add_server(&base->irq_service, &base->irq_line, &base->isr);
+	if (error != INTERR_OK)
 	{
-		Kprintf("[vchiq] cannot register interrupt %ld\n", base->irq);
-		CloseLibrary(base->gic400Base);
-		base->gic400Base = NULL;
+		Kprintf("[vchiq] no interrupt server on the doorbell's interrupt: error %ld\n", error);
+		int_service_close(SysBase, &base->irq_service);
 		return VQERR_NOCONNECTION;
 	}
 	base->isr_installed = TRUE;
@@ -125,8 +129,7 @@ void vchiq_int_shutdown(struct VCHIQDevice *base)
 
 	if (!base->isr_installed)
 		return;
-	RemIntServerEx((ULONG)base->irq, &base->isr);
+	int_line_rem_server(&base->irq_service, &base->irq_line, &base->isr);
 	base->isr_installed = FALSE;
-	CloseLibrary(base->gic400Base);
-	base->gic400Base = NULL;
+	int_service_close(SysBase, &base->irq_service);
 }

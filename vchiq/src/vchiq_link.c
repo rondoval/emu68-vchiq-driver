@@ -30,7 +30,8 @@
  * @user: the struct VCHIQDevice
  *
  * The ColdReboot path (C:Reboot), which restarts the 68k alone while the VPU runs on: Ctrl-Amiga-Amiga
- * restarts the whole Pi and reports done at once (vchiq_reset_keyboard()).  Interrupt-safe, bounded,
+ * on the Amiga's keyboard restarts the whole Pi and reports done at once (vchiq_reset_keyboard()); on
+ * a USB keyboard the class calls ColdReboot() after it, and this runs then.  Interrupt-safe, bounded,
  * no Wait(): ColdReboot() may come from anywhere.  Takes the ring over from the task and the clients,
  * closes every open service with the polled core and quiesces, so the next boot resumes. If someone is
  * inside a critical section and does not leave within 50 ms (a caller in an interrupt or Disable()
@@ -49,7 +50,7 @@ void vchiq_link_reset(APTR user)
 	emu68_barrier(); /* raised before the count is read: see vchiq_ring_enter() */
 	/* Those already inside get 50 ms to leave; from an interrupt or Disable() no task runs, so they may never. */
 	for (u32 i = 0; i < 50 && base->ring_busy != 0; i++)
-		delay_us(1000);
+		delay_us(&ctx->clock, 1000);
 	if (base->ring_busy != 0)
 	{
 		/* someone is mid-update: the ring cannot be trusted, the next session repairs it */
@@ -174,14 +175,14 @@ s32 vchiq_link_up(struct VCHIQDevice *base)
 	base->halted = 0;
 	base->ring_busy = 0;
 	s32 rc = vchiq_attach(ctx, SysBase, (volatile void *)base->window_base, base->window_size, base->window_bus, base->bell,
-	                      &base->platform);
+	                      &base->clock, &base->platform);
 	if (rc != 0)
 	{
 		Kprintf("[vchiq] window at %08lx (%ld KiB) unusable: %ld\n", base->window_base, base->window_size / 1024u, rc);
 		return VQERR_NOCONNECTION;
 	}
 
-	/* the RTG card's VRAM (an ISP writing a screen's bitmap): mapped write-through, so never cached */
+	/* the RTG card's VRAM (an ISP writing a screen's bitmap), if it is mapped so that nothing there is cached */
 	ctx->uncached_start = base->vram_start;
 	ctx->uncached_end = base->vram_end;
 
@@ -229,8 +230,8 @@ s32 vchiq_link_up(struct VCHIQDevice *base)
 
 	base->up = TRUE;
 	Kprintf("[vchiq] up: session %ld, VCHIQ version %ld, %s %ld, task %08lx\n", ctx->host->sessions,
-	        ctx->host->version_common, base->irq >= 0 ? "interrupt" : "polling every ms:",
-	        base->irq >= 0 ? base->irq : (LONG)UNIT_POLL_MS, (ULONG)base->task);
+	        ctx->host->version_common, base->isr_installed ? "interrupt" : "polling every ms:",
+	        base->isr_installed ? (LONG)base->irq_line.number : (LONG)UNIT_POLL_MS, (ULONG)base->task);
 	/* the task has not polled yet: wake it so it arms the doorbell */
 	Signal(base->task, 1UL << base->irq_signal);
 	return 0;

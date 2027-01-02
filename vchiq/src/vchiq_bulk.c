@@ -133,7 +133,7 @@ static void finish_receive(struct vchiq_ctx *ctx, struct vchiq_bulk *bulk, s32 a
 
 	if (inner_end > inner_start && needs_cache_ops(ctx, start, bulk->size))
 	{
-		PERF_T0(t0);
+		PERF_T0(&ctx->perf, t0);
 		cache_post_dma((APTR)inner_start, inner_end - inner_start, DMA_WriteToRAM);
 		PERF_ADD(&ctx->perf, VQP_RX_INVAL, t0);
 	}
@@ -212,14 +212,14 @@ static BOOL has_bulk_room(const struct vchiq_service *svc, u32 dir)
  * @start: buffer address
  * @size: buffer size in bytes
  *
- * 36-bit page lists reach all RAM; 32-bit ones name bus addresses, so only where dma-ranges maps the
- * VPU.
+ * Chip RAM and other memory that is not the Pi's lies outside the data window: at such an address the VPU
+ * would find some other memory.
  *
  * Return: TRUE if reachable.
  */
 static BOOL is_reachable(const struct vchiq_platform *pf, u32 start, u32 size)
 {
-	return pf->addr36 || (start >= pf->data_cpu_start && start < pf->data_cpu_end && size <= pf->data_cpu_end - start);
+	return start >= pf->data.start && start < pf->data.end && size <= pf->data.end - start;
 }
 
 /**
@@ -309,9 +309,10 @@ static void write_pagelist(const struct vchiq_ctx *ctx, volatile struct vchiq_pa
 	pl->offset = le16((u16)(start & PAGE_MASK));
 
 	u32 max_pages = pages_per_entry(pf);
-	u32 entry_page = pf->addr36 ? (start & ~PAGE_MASK) >> 4                   /* bits 8..31 = address bits 12..35 */
-	                            : (start + bus_offset(ctx)) & ~PAGE_MASK;     /* the bus address, bits 12..31 */
-	u32 one_page = pf->addr36 ? 1u << 8 : PAGE_SIZE;                          /* one page in the encoding */
+	bus_addr_t first_page = (start & ~PAGE_MASK) + pf->data.offset;
+	u32 entry_page = pf->addr36 ? (u32)(first_page >> 4) /* bits 8..31 = address bits 12..35 */
+	                            : (u32)first_page;       /* bits 12..31 = the same of the address */
+	u32 one_page = pf->addr36 ? 1u << 8 : PAGE_SIZE;     /* one page in the encoding */
 	for (u32 entry = 0, pages_left = page_count(start, size); pages_left != 0; entry++)
 	{
 		u32 entry_pages = pages_left > max_pages ? max_pages : pages_left;
@@ -356,7 +357,7 @@ s32 vchiq_queue_bulk(struct vchiq_ctx *ctx, struct vchiq_service *svc, u32 dir, 
 	if (needs_cache_ops(ctx, (u32)data, size))
 	{
 		struct ExecBase *SysBase = ctx->SysBase;
-		PERF_T0(t0);
+		PERF_T0(&ctx->perf, t0);
 		cache_pre_dma(data, size, dir == VCHIQ_BULK_TX ? DMA_ReadFromRAM : 0u);
 		PERF_ADD(&ctx->perf, dir == VCHIQ_BULK_TX ? VQP_TX_CLEAN : VQP_RX_PREP, t0);
 	}
@@ -379,7 +380,7 @@ s32 vchiq_queue_bulk(struct vchiq_ctx *ctx, struct vchiq_service *svc, u32 dir, 
 	svc->bulks[dir][index] =
 	    (struct vchiq_bulk){.data = data, .size = size, .userdata = userdata, .fragment = (u8)(frag + 1)}; /* 0: none */
 #ifdef PROFILE
-	svc->bulks[dir][index].queued_at = get_time();
+	svc->bulks[dir][index].queued_at = get_time(&ctx->clock);
 #endif
 	svc->bulk_tail[dir]++;
 	return 0;

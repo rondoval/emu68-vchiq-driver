@@ -88,7 +88,7 @@ struct IOVchiqReq
  *   IOERR_ABORTED     AbortIO(), CMD_FLUSH, or CloseDevice() with the request still queued
  *   IOERR_NOCMD       a command vchiq.device does not know, or one an information-only unit cannot do
  *   IOERR_BADLENGTH   a message longer than VCHIQ_MAX_MESSAGE, a bulk of 0 bytes or one the page list cannot describe
- *   IOERR_BADADDRESS  no buffer
+ *   IOERR_BADADDRESS  no buffer, or a bulk's is not in the Pi's RAM (Chip RAM, for one)
  */
 #define VQERR_NOCONNECTION 1 /* the connection to the VPU is not up (bring-up failed, or it was lost) */
 #define VQERR_REJECTED     2 /* OpenDevice: the VPU refused the service (no such server, or no common version) */
@@ -119,10 +119,10 @@ struct VchiqInfo
 	ULONG vi_Services;      /* services open now */
 	ULONG vi_Bringup;       /* how the connection came up at this boot's first open: VQBU_* */
 	ULONG vi_ReachStart;    /* the memory the VPU's components address directly, [start, end): what the SMEM */
-	ULONG vi_ReachEnd;      /* ... service imports (and 32-bit page lists name) */
+	ULONG vi_ReachEnd;      /* ... service imports.  Bulks can reach further (on a Pi 4 and CM4 they do) */
 	ULONG vi_ReachBus;      /* vi_ReachStart as the VPU addresses it: a CPU address there + (bus - start) */
 	ULONG vi_UncachedStart; /* the RTG card's VRAM, [start, end): mapped so that a buffer there needs no cache */
-	ULONG vi_UncachedEnd;   /* ... maintenance; 0, 0 if none */
+	ULONG vi_UncachedEnd;   /* ... maintenance; 0, 0 if there is none or Emu68 does not say how it is mapped */
 };
 
 /* vi_Bringup */

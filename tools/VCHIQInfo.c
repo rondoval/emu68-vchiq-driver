@@ -53,6 +53,7 @@ APTR DeviceTreeBase;
 static const char verstag[] __attribute__((used)) = VERSTAG;
 
 static struct drv_timer timer;
+static struct clock clock; /* what do_gcmd() times the answers with */
 static struct vq_service svc; /* big: the message buffers */
 
 /* ---- the shared window ------------------------------------------------------- */
@@ -213,7 +214,7 @@ static void trim_end(char *text)
  */
 static BOOL gcmd_ask(const char *cmd, LONG *status, char *text, ULONG room, u32 *took, ULONG *bytes)
 {
-	u32 t0 = get_time();
+	u32 t0 = took != NULL ? get_time(&clock) : 0;
 	LONG q = vq_do(&svc, CMD_WRITE, cmd, (u32)strlen(cmd) + 1u, NULL);
 	if (q != 0)
 	{
@@ -225,7 +226,7 @@ static BOOL gcmd_ask(const char *cmd, LONG *status, char *text, ULONG room, u32 
 	if (!vq_next(&svc, &data, &len, VQ_REPLY_TIMEOUT_MS))
 		return FALSE;
 	if (took != NULL)
-		*took = get_time() - t0;
+		*took = get_time(&clock) - t0;
 	if (bytes != NULL)
 		*bytes = len;
 	*status = len >= 4 ? (LONG)VCHIQ_LE32(*(ULONG *)data) : -1;
@@ -249,6 +250,12 @@ static BOOL gcmd_ask(const char *cmd, LONG *status, char *text, ULONG room, u32 
  */
 static int do_gcmd(const char *const *cmds, ULONG ncmds)
 {
+	DeviceTreeBase = OpenResource((CONST_STRPTR) "devicetree.resource");
+	if (DeviceTreeBase == NULL || !CDT_GetClock(DeviceTreeBase, &clock))
+	{
+		Printf((CONST_STRPTR) "no clock in the device tree\n");
+		return RETURN_FAIL;
+	}
 	if (!vq_open(&svc, &timer, GCMD_FOURCC, 1, 1, "GCMD"))
 		return RETURN_FAIL;
 
@@ -339,6 +346,27 @@ static void print_throttle(ULONG value)
 }
 
 /**
+ * find_vchiq_node() - Find the VCHIQ node, as vchiq.device does.
+ * @compatible: gets what it is compatible with
+ *
+ * Return: the node, or NULL if there is none that a driver may take.
+ */
+static APTR find_vchiq_node(const char **compatible)
+{
+	static const char *const names[] = {VCHIQ_COMPATIBLE_BCM2711, VCHIQ_COMPATIBLE_BCM2836};
+	for (ULONG i = 0; i < ARRAY_SIZE(names); i++)
+	{
+		APTR node = CDT_FindKeyByCompatible(DeviceTreeBase, NULL, (CONST_STRPTR)names[i], DT_STATUS_OKAY);
+		if (node != NULL)
+		{
+			*compatible = names[i];
+			return node;
+		}
+	}
+	return NULL;
+}
+
+/**
  * summary_emu68() - The parts Emu68 provides, read without vchiq.device: the resources and the VCHIQ node.
  * @sum: the summary
  *
@@ -357,18 +385,16 @@ static BOOL summary_emu68(struct summary *sum)
 	}
 	Printf((CONST_STRPTR) "  Emu68:          device tree and mailbox present\n");
 
-	APTR node = DT_OpenSymbol(DeviceTreeBase, (CONST_STRPTR) "vchiq"); /* no alias names it */
+	const char *compatible;
+	APTR node = find_vchiq_node(&compatible);
 	if (node == NULL)
 	{
-		Printf((CONST_STRPTR) "  VCHIQ node:     none (no \"vchiq\" label in the Pi's device tree)\n");
+		Printf((CONST_STRPTR) "  VCHIQ node:     none in the Pi's device tree that vchiq.device can use\n");
 		Printf((CONST_STRPTR) "  FAIL: this Emu68 or Pi firmware gives no VCHIQ node\n");
 		worse(sum, RETURN_FAIL);
 		return FALSE;
 	}
-	CONST_STRPTR compatible = DT_GetPropValue(DT_FindProperty(node, (CONST_STRPTR) "compatible"));
-	Printf((CONST_STRPTR) "  VCHIQ node:     %s (%s)\n", (const char *)DT_GetKeyName(node),
-	    compatible != NULL ? (const char *)compatible : "?");
-	DT_CloseKey(node);
+	Printf((CONST_STRPTR) "  VCHIQ node:     %s (%s)\n", (const char *)DT_GetKeyName(node), compatible);
 
 	if (OpenResource((CONST_STRPTR) "cma.resource") == NULL)
 	{

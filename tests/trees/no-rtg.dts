@@ -1,0 +1,15 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * no-rtg.dts - no board: the CM4 without RTG memory, in either form.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	emu68 {
+		/delete-property/ vc4-mem;
+	};
+
+	reserved-memory {
+		/delete-node/ rtg@32000000;
+	};
+};

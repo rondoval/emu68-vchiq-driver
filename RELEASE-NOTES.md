@@ -1,3 +1,21 @@
+# Release notes - emu68-vchiq-driver 0.9
+
+Changes since 0.8.
+
+- **Ctrl-Amiga-Amiga on a USB keyboard** (with Neptune 6.6) closes the link to the VideoCore
+  cleanly before the restart.
+- **Needs Emu68 26.0 or later.**
+- **Ready for later Emu68 versions.** On today's nothing changes.
+
+## For developers
+
+- A bulk buffer outside the Pi's RAM, such as Chip RAM, is refused with `IOERR_BADADDRESS`.
+- `vi_ReachStart` is where the RAM starts now, no longer 0, and `vi_ReachBus` goes with it. The sum
+  that gives a bus address is the same.
+- Building needs emu68-common 3.0 and the headers of emu68-interrupt-library.
+
+---
+
 # Release notes - emu68-vchiq-driver 0.8
 
 Changes since 0.4.

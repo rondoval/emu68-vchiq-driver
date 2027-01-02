@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * no-dma.dts - no board: the CM4 without the DMA controller that says where bulks reach.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	scb {
+		/delete-node/ dma@7e007b00;
+	};
+};

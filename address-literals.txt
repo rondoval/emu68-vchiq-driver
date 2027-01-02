@@ -1,0 +1,5 @@
+# Numbers from 0x80000000 on that are no peripheral's address: <file> <value> <reason>.
+# Read by emu68-common/scripts/address-literal-check.py, which the stack's build runs.
+
+vchiq/src/vchiq_session.c 0x80000000  the mailbox's answer for success
+ahi/src/audio_slave.c 0xFFFF0000      a mask: the high half of a sample

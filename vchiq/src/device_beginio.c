@@ -75,9 +75,9 @@ static void fill_info(struct VCHIQDevice *base, struct VchiqInfo *info)
 	info->vi_RxStalls = ctx->stats.rx_stalls;
 	info->vi_Services = services;
 	info->vi_Bringup = base->bringup;
-	info->vi_ReachStart = base->platform.data_cpu_start;
-	info->vi_ReachEnd = base->platform.data_cpu_end;
-	info->vi_ReachBus = base->platform.data_cpu_start + (base->window_bus - base->window_base);
+	info->vi_ReachStart = base->reach.start;
+	info->vi_ReachEnd = base->reach.end;
+	info->vi_ReachBus = (u32)(base->reach.start + base->reach.offset);
 	info->vi_UncachedStart = base->vram_start;
 	info->vi_UncachedEnd = base->vram_end;
 }

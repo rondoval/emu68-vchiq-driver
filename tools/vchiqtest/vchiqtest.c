@@ -41,6 +41,7 @@
 #include <string.h>
 
 #include <debugport.h>
+#include <devtree.h>
 #include <emu68test/kv.h>
 #include <strutil.h>
 
@@ -199,6 +200,12 @@ int main(void)
 	static struct tool t; /* big: the service's message buffers */
 	memset(&t, 0, sizeof(t));
 	t.waiter.sig = -1;
+	APTR DeviceTreeBase = OpenResource((CONST_STRPTR) "devicetree.resource");
+	if (DeviceTreeBase == NULL || !CDT_GetClock(DeviceTreeBase, &t.clock))
+	{
+		kv_str("fail", "no clock in the device tree");
+		goto out_run;
+	}
 	if (!waiter_open(&t.waiter))
 	{
 		kv_str("fail", "no signal or timer");

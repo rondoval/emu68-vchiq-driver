@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * rtg-uncached.dts - no board: the CM4 with RTG memory that Emu68 maps uncached.
+ */
+/include/ "cm4-guest.dts"
+
+/ {
+	reserved-memory {
+		rtg@32000000 {
+			emu68,cache = "uncached";
+		};
+	};
+};
