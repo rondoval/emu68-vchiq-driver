@@ -56,8 +56,7 @@ the Pi starts, so press Ctrl-Amiga-Amiga or power-cycle after changing it.
 
 Tick what you want in the stack's Install script: `vchiq.device` for the link
 alone (the video libraries need it), `videocore.audio` for sound, which brings
-`vchiq.device` along. Take the `-rangeops` archive: an Emu68 new enough for
-this has the dcache extensions.
+`vchiq.device` along.
 
 | Tick | File | Installed to |
 |---|---|---|
